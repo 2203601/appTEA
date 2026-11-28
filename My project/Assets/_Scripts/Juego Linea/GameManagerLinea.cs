@@ -102,6 +102,13 @@ public class GameManagerLinea : MonoBehaviour
     int totalRondas;
     float toleranciaActual;
 
+    [Header("Métricas")]
+    [Tooltip("Si el dedo se mueve menos que esto (píxeles de pantalla) se considera quieto")]
+    public float pixelesDedoQuieto = 10f;
+
+    SeguimientoDePartida partida;
+    MetricasLinea metricas;
+
     void Awake()
     {
         Instancia = this;
@@ -171,6 +178,11 @@ public class GameManagerLinea : MonoBehaviour
         }
 
         rondaActual = 0;
+
+        // Sin aciertos ni errores: se guardan vacíos
+        partida = SeguimientoDePartida.Iniciar(gameObject, IdsDeJuegos.Linea, GameSession.SelectedDifficulty, false);
+        metricas = new MetricasLinea(partida.Registro, pixelesDedoQuieto / EscalaCanvas());
+
         NuevaRonda();
     }
 
@@ -252,7 +264,6 @@ public class GameManagerLinea : MonoBehaviour
 
         ArmarLetras(ejercicio);
         ActivarLetra(0);
-        // METRICA: inicio de la figura o palabra (ejercicio.nombre, dificultad, repetición o no)
     }
 
     void MostrarPictograma(Ejercicio ejercicio)
@@ -366,29 +377,44 @@ public class GameManagerLinea : MonoBehaviour
     // (así en las letras chicas de una palabra sigue siendo usable con el dedo)
     float CalcularTolerancia(float ladoFigura)
     {
-        Canvas canvas = area.GetComponentInParent<Canvas>();
-        float escala = canvas != null ? Mathf.Max(canvas.scaleFactor, 0.01f) : 1f;
-        float minimaEnUnidades = banco.toleranciaMinimaPx / escala;   // píxeles de pantalla -> unidades del canvas
+        float minimaEnUnidades = banco.toleranciaMinimaPx / EscalaCanvas();   // píxeles de pantalla -> unidades del canvas
         return Mathf.Max(banco.Tolerancia(dificultad) * ladoFigura, minimaEnUnidades);
+    }
+
+    // Píxeles de pantalla por unidad del canvas
+    float EscalaCanvas()
+    {
+        Canvas canvas = area.GetComponentInParent<Canvas>();
+        return canvas != null ? Mathf.Max(canvas.scaleFactor, 0.01f) : 1f;
+    }
+
+    // Time.time no avanza en pausa, así que la pausa no cuenta como freno
+    void Update()
+    {
+        metricas?.Avanzar(Time.time);
     }
 
     void OnEmpezar(Vector2 normalizado)
     {
         marcador.OcultarEstrella();
         trazoNino.AgregarPunto(letras[letraActual].trazos[trazoActual][0]);
-        trazoNino.AgregarPunto(area.ALocal(normalizado));
-        // METRICA: inicio del trazo (letraActual, trazoActual)
+        Vector2 dedo = area.ALocal(normalizado);
+        trazoNino.AgregarPunto(dedo);
+        metricas.Apoyar(dedo.x, dedo.y, Time.time);
     }
 
     void OnMover(Vector2 normalizado)
     {
+        Vector2 dedo = area.ALocal(normalizado);
+        metricas.Mover(dedo.x, dedo.y, Time.time, seguidor.FueraDelCamino,
+            seguidor.Distancia - toleranciaActual, letras[letraActual].lado);
+
         if (seguidor.FueraDelCamino)
         {
             // La línea deja de crecer y la flecha muestra por dónde seguir; sin sonido ni texto
             if (!fueraDelCamino)
             {
                 fueraDelCamino = true;
-                // METRICA: salida del camino (letraActual, trazoActual, progreso)
             }
             marcador.MostrarFlecha(ultimoPunto, seguidor.DireccionActual);
             return;
@@ -407,6 +433,8 @@ public class GameManagerLinea : MonoBehaviour
     // Soltó antes de terminar: ese trazo vuelve a empezar, sin texto de error
     void OnSoltar(Vector2 normalizado)
     {
+        metricas.Levantar(Time.time);
+
         trazoNino.Limpiar();
         seguidor.Reiniciar();
 
@@ -417,13 +445,14 @@ public class GameManagerLinea : MonoBehaviour
 
     void OnCompletarTrazo()
     {
+        metricas.Levantar(Time.time);
+
         area.Seguidor = null;
         marcador.Ocultar();
         fueraDelCamino = false;
 
         // El trazo queda prolijo, sobre el camino exacto
         trazoNino.SetPuntos(letras[letraActual].trazos[trazoActual]);
-        // METRICA: fin del trazo (letraActual, trazoActual)
 
         StartCoroutine(AvanzarTrasTrazo());
     }
@@ -451,7 +480,7 @@ public class GameManagerLinea : MonoBehaviour
 
     void CompletarEjercicio()
     {
-        // METRICA: figura o palabra completa (ejercicio.nombre)
+        metricas.CompletarFigura();
         if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
         if (personaje != null) personaje.SetTrigger(SonreirTrigger);
         if (confeti != null)
@@ -465,6 +494,7 @@ public class GameManagerLinea : MonoBehaviour
 
     void TerminarJuego()
     {
+        partida.Terminar(true);
         LimpiarEjercicio();
         MostrarBotones(false);
         if (pictograma != null) pictograma.gameObject.SetActive(false);
