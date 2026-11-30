@@ -24,6 +24,7 @@ public static class ConfiguradorSeguimiento
         if (File.Exists(EscenaSeguimiento)) Debug.Log("[Seguimiento] La escena ya existe: no se modifica.");
         else CrearEscena();
 
+        AgregarEvolucion();
         AgregarBotonEnInicio();
         AgregarABuild(EscenaSeguimiento);
         EditorSceneManager.OpenScene(EscenaSeguimiento);
@@ -115,6 +116,72 @@ public static class ConfiguradorSeguimiento
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         Debug.Log("[Seguimiento] Escena creada.");
+    }
+
+    // Agrega (o rehace) la vista de evolución y su botón en el historial
+    static void AgregarEvolucion()
+    {
+        var escena = EditorSceneManager.OpenScene(EscenaSeguimiento);
+        var pantalla = Object.FindFirstObjectByType<PantallaSeguimiento>();
+        if (pantalla == null)
+        {
+            Debug.LogError("[Seguimiento] La escena no tiene PantallaSeguimiento.");
+            return;
+        }
+        Transform canvas = pantalla.transform;
+        Transform historial = ConfiguradorCuentas.Hijo(canvas, "PanelHistorial");
+        InputField contrasena = ConfiguradorCuentas.Hijo(canvas, "PanelClave").GetComponentInChildren<InputField>(true);
+        Font fuente = canvas.Find("Titulo").GetComponent<Text>().font;
+
+        // Cuatro botones abajo del historial
+        Mover(historial, "BotonAnterior", -210);
+        Mover(historial, "BotonVolver", -70);
+        Mover(historial, "BotonSiguiente", 210);
+        Button abrir = Boton(historial, "BotonEvolucion", "Evolución", 70, -132, 130, contrasena);
+
+        Transform viejo = canvas.Find("PanelEvolucion");
+        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+        RectTransform panel = Panel(canvas, "PanelEvolucion");
+
+        Button juego = Boton(panel, "BotonJuego", "Juego", -152, 106, 296, contrasena);
+        Button nivel = Boton(panel, "BotonNivel", "Nivel", 152, 106, 296, contrasena);
+        Button periodo = Boton(panel, "BotonPeriodo", "Período", -152, 71, 296, contrasena);
+        Button metrica = Boton(panel, "BotonMetrica", "Métrica", 152, 71, 296, contrasena);
+
+        RectTransform grafico = ConfiguradorCompletar.CrearRect("Grafico", panel, new Vector2(10, -8), new Vector2(550, 100));
+        Text maximo = ConfiguradorCompletar.CrearTexto("Maximo", panel, "", new Vector2(-290, 36), new Vector2(48, 18), 12, fuente);
+        Text cero = ConfiguradorCompletar.CrearTexto("Cero", panel, "0", new Vector2(-290, -52), new Vector2(48, 18), 12, fuente);
+        Text desde = ConfiguradorCompletar.CrearTexto("Desde", panel, "", new Vector2(-205, -70), new Vector2(120, 18), 12, fuente);
+        Text hasta = ConfiguradorCompletar.CrearTexto("Hasta", panel, "", new Vector2(225, -70), new Vector2(120, 18), 12, fuente);
+        Text comparacion = ConfiguradorCompletar.CrearTexto("Comparacion", panel, "", new Vector2(0, -95), new Vector2(610, 34), 13, fuente);
+        Text aviso = ConfiguradorCompletar.CrearTexto("Aviso", panel, "", new Vector2(0, -8), new Vector2(560, 60), 15, fuente);
+        Button atras = Boton(panel, "BotonAtras", "Atrás", 0, -132, 140, contrasena);
+
+        var evolucion = panel.gameObject.AddComponent<PanelEvolucion>();
+        var campos = new Dictionary<string, Object>
+        {
+            { "botonJuego", juego }, { "botonNivel", nivel }, { "botonPeriodo", periodo }, { "botonMetrica", metrica },
+            { "botonAtras", atras }, { "grafico", grafico }, { "maximo", maximo }, { "cero", cero }, { "desde", desde },
+            { "hasta", hasta }, { "comparacion", comparacion }, { "aviso", aviso },
+        };
+        foreach (var c in campos) ConfiguradorCompletar.Asignar(evolucion, c.Key, c.Value);
+        ConfiguradorCompletar.Asignar(pantalla, "botonEvolucion", abrir);
+        ConfiguradorCompletar.Asignar(pantalla, "evolucion", evolucion);
+        panel.gameObject.SetActive(false);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Seguimiento] Vista de evolución lista.");
+    }
+
+    static void Mover(Transform panel, string nombre, float x)
+    {
+        var rect = (RectTransform)ConfiguradorCuentas.Hijo(panel, nombre);
+        rect.anchoredPosition = new Vector2(x, -132);
+        rect.sizeDelta = new Vector2(130, 30);
+        var texto = rect.GetComponentInChildren<Text>(true);
+        if (texto != null) texto.rectTransform.sizeDelta = rect.sizeDelta;
+        EditorUtility.SetDirty(rect);
     }
 
     static void AgregarBotonEnInicio()

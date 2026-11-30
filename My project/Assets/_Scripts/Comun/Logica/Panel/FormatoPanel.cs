@@ -100,7 +100,7 @@ public static class FormatoPanel
         return t.ToString().TrimEnd('\n');
     }
 
-    static (string, string, string)[] Etiquetas(Guid juego)
+    internal static (string, string, string)[] Etiquetas(Guid juego)
     {
         if (juego == IdsDeJuegos.Memoria)
             return new[] { ("intentos", "Intentos", "") };
@@ -135,5 +135,5 @@ public static class FormatoPanel
     }
 
     // Con coma decimal, como se escribe en Argentina
-    static string Numero(double valor) => valor.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
+    public static string Numero(double valor) => valor.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
 }

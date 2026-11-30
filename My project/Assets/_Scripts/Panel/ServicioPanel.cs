@@ -7,7 +7,7 @@ using UnityEngine.Networking;
 public static class ServicioPanel
 {
     // alTerminar recibe (partidas, null) o (null, mensaje de error)
-    public static IEnumerator Listar(Guid perfilId, int desde, int cantidad, Action<Participacion[], string> alTerminar)
+    public static IEnumerator Listar(string ruta, Action<Participacion[], string> alTerminar)
     {
         var auth = ServicioAutenticacion.Instancia;
         yield return auth.PrepararToken();
@@ -18,8 +18,7 @@ public static class ServicioPanel
             yield break;
         }
 
-        string url = auth.Config.urlProyecto.Trim().TrimEnd('/') +
-                     ContratoPanel.RutaHistorial(perfilId.ToString(), desde, cantidad);
+        string url = auth.Config.urlProyecto.Trim().TrimEnd('/') + ruta;
 
         using (UnityWebRequest peticion = UnityWebRequest.Get(url))
         {

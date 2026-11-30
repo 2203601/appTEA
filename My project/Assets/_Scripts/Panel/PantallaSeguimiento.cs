@@ -27,6 +27,10 @@ public class PantallaSeguimiento : MonoBehaviour
     [SerializeField] private Button botonSiguiente;
     [SerializeField] private Button botonVolver;
 
+    [Header("Evolución")]
+    [SerializeField] private Button botonEvolucion;
+    [SerializeField] private PanelEvolucion evolucion;
+
     [Header("Detalle")]
     [SerializeField] private GameObject panelDetalle;
     [SerializeField] private Text detalle;
@@ -52,6 +56,15 @@ public class PantallaSeguimiento : MonoBehaviour
         botonAnterior.onClick.AddListener(() => Cargar(pagina - 1));
         botonSiguiente.onClick.AddListener(() => Cargar(pagina + 1));
         botonAtras.onClick.AddListener(() => Mostrar(panelHistorial));
+        if (botonEvolucion != null && evolucion != null)
+            botonEvolucion.onClick.AddListener(() =>
+            {
+                mensaje.text = "";
+                Mostrar(evolucion.gameObject);
+                evolucion.Abrir(perfil, () => Mostrar(panelHistorial));
+            });
+        else
+            Debug.LogWarning("[Seguimiento] Falta la vista de evolución: usá el menú appTEA > Seguimiento > Armar panel.");
         plantilla.gameObject.SetActive(false);
 
         titulo.text = "Seguimiento";
@@ -65,6 +78,7 @@ public class PantallaSeguimiento : MonoBehaviour
         panelClave.SetActive(panel == panelClave);
         panelHistorial.SetActive(panel == panelHistorial);
         panelDetalle.SetActive(panel == panelDetalle);
+        if (evolucion != null) evolucion.gameObject.SetActive(panel == evolucion.gameObject);
     }
 
     void Salir()
@@ -120,7 +134,8 @@ public class PantallaSeguimiento : MonoBehaviour
         botonAnterior.interactable = botonSiguiente.interactable = false;
 
         // Se pide una de más para saber si hay otra página
-        StartCoroutine(ServicioPanel.Listar(perfil, nueva * PorPagina, PorPagina + 1, (partidas, error) =>
+        string ruta = ContratoPanel.RutaHistorial(perfil.ToString(), nueva * PorPagina, PorPagina + 1);
+        StartCoroutine(ServicioPanel.Listar(ruta, (partidas, error) =>
         {
             cargando = false;
             botonAnterior.interactable = botonSiguiente.interactable = true;
