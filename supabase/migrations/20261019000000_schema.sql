@@ -5,6 +5,7 @@
 --  * Los ids de sesion, metricas y detalles los genera la tablet (UUID) para que reintentar una subida no duplique.
 --  * Los clientes NO escriben directo en las tablas de juego ni de vinculacion: usan las funciones
 --    upload_game_session, create_link_code, redeem_link_code y revoke_assignment (y review_professional, solo administradores).
+--    El padre consulta los profesionales vinculados con my_linked_professionals.
 --  * Row Level Security activo en todas las tablas.
 
 -- =====================================================================
@@ -41,7 +42,11 @@ create table public.accessibility_config (
     profile_id      uuid not null unique references public.profiles (id) on delete cascade,
     color_palette   text,
     sound_enabled   boolean not null default true,
-    volume          int check (volume between 0 and 100)
+    volume          int check (volume between 0 and 100),
+    -- modalidad de instrucciones: una o varias (combinacion) de texto, audio e iconos
+    instruction_modes  text[]
+        check (cardinality(instruction_modes) > 0
+               and instruction_modes <@ array['texto', 'audio', 'iconos']::text[])
 );
 
 create table public.professionals (
@@ -94,7 +99,7 @@ create table public.profile_link_codes (
     code_hash   text not null unique,
     expires_at  timestamptz not null,
     used_at     timestamptz,
-    used_by     uuid references public.professionals (id),
+    used_by     uuid references public.professionals (id) on delete set null,
     created_at  timestamptz not null default now()
 );
 create index profile_link_codes_profile_idx on public.profile_link_codes (profile_id);
@@ -231,6 +236,44 @@ create trigger on_auth_user_created
     after insert on auth.users
     for each row execute function public.handle_new_user();
 
+-- Al registrarse como profesional, el usuario pasa a tener ese rol (un administrador conserva el suyo).
+-- El rol no habilita nada por si solo: el acceso depende de verification_status.
+create function public.handle_new_professional()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    update public.users set role = 'professional' where id = new.user_id and role = 'parent';
+    return new;
+end;
+$$;
+
+create trigger on_professional_created
+    after insert on public.professionals
+    for each row execute function public.handle_new_professional();
+
+-- Una sesion sin participantes no tiene dueño: al borrar un perfil se borran sus sesiones
+-- (las metricas caen en cascada con el participante). Si juega otro niño en ella, se conserva.
+create function public.delete_orphan_session()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    delete from public.game_sessions s
+     where s.id = old.session_id
+       and not exists (select 1 from public.game_session_participants p where p.session_id = s.id);
+    return null;
+end;
+$$;
+
+create trigger on_participant_deleted
+    after delete on public.game_session_participants
+    for each row execute function public.delete_orphan_session();
+
 -- =====================================================================
 -- Funciones auxiliares de acceso (usadas por las politicas RLS)
 -- =====================================================================
@@ -364,7 +407,8 @@ create policy identity_insert_own on public.identity_verifications for insert to
 -- el administrador ve las solicitudes de verificacion (profesionales, sus datos de contacto y los resultados);
 -- el estado lo cambia solo con review_professional
 create policy users_select_admin on public.users for select to authenticated
-    using (public.is_admin() and role = 'professional');
+    using (public.is_admin()
+           and exists (select 1 from public.professionals p where p.user_id = users.id));
 create policy professionals_select_admin on public.professionals for select to authenticated
     using (public.is_admin());
 create policy identity_select_admin on public.identity_verifications for select to authenticated
@@ -428,7 +472,7 @@ grant  update (name) on public.users to authenticated;
 -- =====================================================================
 
 -- El padre genera un codigo para un niño. Devuelve el codigo EN CLARO una sola vez; en la base queda el hash.
-create function public.create_link_code(p_profile uuid, p_ttl_hours int default 24)
+create function public.create_link_code(p_profile uuid)
 returns table (code text, valid_until timestamptz)
 language plpgsql
 security definer
@@ -442,16 +486,13 @@ begin
     if auth.uid() is null or not public.is_parent_of(p_profile) then
         raise exception 'not_allowed' using errcode = '42501';
     end if;
-    if p_ttl_hours < 1 or p_ttl_hours > 168 then
-        raise exception 'invalid_ttl';
-    end if;
 
     -- un solo codigo vigente por niño: los anteriores sin usar se anulan
     update public.profile_link_codes
        set expires_at = now()
      where profile_id = p_profile and used_at is null and expires_at > now();
 
-    v_exp := now() + make_interval(hours => p_ttl_hours);
+    v_exp := now() + interval '24 hours';
     loop
         -- 10 caracteres hexadecimales (40 bits) a partir de gen_random_uuid(), que es criptograficamente aleatorio
         v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
@@ -549,6 +590,22 @@ begin
         raise exception 'not_found_or_not_allowed' using errcode = '42501';
     end if;
 end;
+$$;
+
+-- El padre ve quienes estan vinculados a sus niños (para saber a quien revoca). Es una funcion, y no una
+-- politica sobre professionals, para exponer solo nombre y matricula: nunca el DNI ni el correo.
+create function public.my_linked_professionals()
+returns table (assignment_id uuid, profile_id uuid, professional_name text, license_number text,
+               verification_status text, assigned_at timestamptz)
+language sql stable security definer
+set search_path = ''
+as $$
+    select a.id, a.profile_id, u.name, p.license_number, p.verification_status, a.assigned_at
+      from public.professional_assignments a
+      join public.professionals p on p.id = a.professional_id
+      join public.users u on u.id = p.user_id
+     where a.status = 'active' and public.is_parent_of(a.profile_id)
+     order by a.assigned_at
 $$;
 
 -- =====================================================================
@@ -681,13 +738,15 @@ end;
 $$;
 
 -- Solo usuarios autenticados pueden ejecutar las funciones de la app
-revoke all on function public.create_link_code(uuid, int)   from public, anon;
+revoke all on function public.create_link_code(uuid)        from public, anon;
+revoke all on function public.my_linked_professionals()     from public, anon;
 revoke all on function public.redeem_link_code(text)        from public, anon;
 revoke all on function public.revoke_assignment(uuid)       from public, anon;
 revoke all on function public.upload_game_session(jsonb)    from public, anon;
 revoke all on function public.review_professional(uuid, text, text, text, text) from public, anon;
 grant execute on function public.review_professional(uuid, text, text, text, text) to authenticated;   -- solo actua si is_admin()
-grant execute on function public.create_link_code(uuid, int)  to authenticated;
+grant execute on function public.create_link_code(uuid)       to authenticated;
+grant execute on function public.my_linked_professionals()    to authenticated;
 grant execute on function public.redeem_link_code(text)       to authenticated;
 grant execute on function public.revoke_assignment(uuid)      to authenticated;
 grant execute on function public.upload_game_session(jsonb)   to authenticated;
