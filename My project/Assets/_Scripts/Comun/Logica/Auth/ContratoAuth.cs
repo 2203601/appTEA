@@ -22,6 +22,14 @@ public static class ContratoAuth
         return null;
     }
 
+    // Para crear la cuenta la contraseña se escribe dos veces
+    public static string ValidarRegistro(string email, string contrasena, string repetida)
+    {
+        string problema = ValidarDatos(email, contrasena);
+        if (problema != null) return problema;
+        return contrasena == repetida ? null : "Las contraseñas no coinciden.";
+    }
+
     public static string CuerpoRegistro(string email, string contrasena, string nombre) =>
         "{\"email\":" + Texto(email.Trim()) + ",\"password\":" + Texto(contrasena) +
         ",\"data\":{\"name\":" + Texto((nombre ?? "").Trim()) + "}}";

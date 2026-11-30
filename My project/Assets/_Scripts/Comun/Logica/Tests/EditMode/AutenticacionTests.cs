@@ -28,6 +28,13 @@ public class AutenticacionTests
     }
 
     [Test]
+    public void ParaRegistrarseLasContrasenasTienenQueCoincidir()
+    {
+        Assert.IsNull(ContratoAuth.ValidarRegistro("a@b.com", "123456", "123456"));
+        StringAssert.Contains("no coinciden", ContratoAuth.ValidarRegistro("a@b.com", "123456", "123457"));
+    }
+
+    [Test]
     public void ElCuerpoDeRegistroEscapaComillasYRecortaEspacios()
     {
         string cuerpo = ContratoAuth.CuerpoRegistro(" a@b.com ", "cla\"ve\\1", " Ana ");
