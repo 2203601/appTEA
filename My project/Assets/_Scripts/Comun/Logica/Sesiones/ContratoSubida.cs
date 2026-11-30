@@ -103,7 +103,7 @@ public static class ContratoSubida
     static string Fecha(DateTime fecha) =>
         Texto(fecha.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
 
-    static string Texto(string texto)
+    internal static string Texto(string texto)
     {
         var e = new StringBuilder("\"");
         foreach (char c in texto)
