@@ -22,6 +22,12 @@ public class NavegacionUI : MonoBehaviour
         SceneManager.LoadScene("Menu");
     }
 
+    // Pantalla de inicio: panel de seguimiento del perfil elegido
+    public void IrASeguimiento()
+    {
+        SceneManager.LoadScene(Flujo.EscenaSeguimiento);
+    }
+
     // Botón "Usuario": cambiar de perfil, agregar otro o cerrar sesión
     public void IrAPerfiles()
     {

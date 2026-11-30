@@ -4,6 +4,7 @@ public static class Flujo
     public const string EscenaIngreso = "IniciarSesion";
     public const string EscenaPerfiles = "Perfiles";
     public const string EscenaInicio = "PantallaInicio";
+    public const string EscenaSeguimiento = "Seguimiento";
 
     // Con un perfil ya elegido va directo al inicio; si no, primero hay que elegirlo o crearlo
     public static string EscenaTrasIngreso()

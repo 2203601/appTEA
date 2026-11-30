@@ -1,0 +1,158 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// Escena Seguimiento: pide la contraseña del adulto (el niño usa la misma tablet y no tiene que ver
+// los tiempos) y muestra el historial del perfil elegido y el detalle de cada partida.
+public class PantallaSeguimiento : MonoBehaviour
+{
+    const int PorPagina = 5;
+
+    [Header("Común")]
+    [SerializeField] private Text titulo;
+    [SerializeField] private Text mensaje;
+
+    [Header("Contraseña")]
+    [SerializeField] private GameObject panelClave;
+    [SerializeField] private InputField contrasena;
+    [SerializeField] private Button botonEntrar;
+    [SerializeField] private Button botonSalir;
+
+    [Header("Historial")]
+    [SerializeField] private GameObject panelHistorial;
+    [SerializeField] private Transform lista;
+    [SerializeField] private Button plantilla;          // oculto: se copia uno por partida
+    [SerializeField] private Button botonAnterior;
+    [SerializeField] private Button botonSiguiente;
+    [SerializeField] private Button botonVolver;
+
+    [Header("Detalle")]
+    [SerializeField] private GameObject panelDetalle;
+    [SerializeField] private Text detalle;
+    [SerializeField] private Button botonAtras;
+
+    Guid perfil;
+    int pagina;
+    bool cargando;
+
+    void Start()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        perfil = auth != null && auth.HaySesion ? PerfilElegido.Obtener(auth.Sesion.UsuarioId) : Guid.Empty;
+        if (perfil == Guid.Empty)
+        {
+            SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
+            return;
+        }
+
+        botonEntrar.onClick.AddListener(Entrar);
+        botonSalir.onClick.AddListener(Salir);
+        botonVolver.onClick.AddListener(Salir);
+        botonAnterior.onClick.AddListener(() => Cargar(pagina - 1));
+        botonSiguiente.onClick.AddListener(() => Cargar(pagina + 1));
+        botonAtras.onClick.AddListener(() => Mostrar(panelHistorial));
+        plantilla.gameObject.SetActive(false);
+
+        titulo.text = "Seguimiento";
+        mensaje.text = "";
+        contrasena.text = "";
+        Mostrar(panelClave);
+    }
+
+    void Mostrar(GameObject panel)
+    {
+        panelClave.SetActive(panel == panelClave);
+        panelHistorial.SetActive(panel == panelHistorial);
+        panelDetalle.SetActive(panel == panelDetalle);
+    }
+
+    void Salir()
+    {
+        SceneManager.LoadScene(Flujo.EscenaInicio);
+    }
+
+    // Se comprueba la contraseña ingresando de nuevo con el correo de la sesión
+    void Entrar()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (!auth.HaySesion)
+        {
+            SceneManager.LoadScene(Flujo.EscenaIngreso);
+            return;
+        }
+
+        botonEntrar.interactable = false;
+        mensaje.text = "Comprobando...";
+
+        auth.IniciarSesion(auth.Sesion.Email, contrasena.text, (bien, aviso) =>
+        {
+            if (this == null) return;
+            botonEntrar.interactable = true;
+            contrasena.text = "";
+
+            if (!bien)
+            {
+                mensaje.text = aviso;
+                return;
+            }
+            Mostrar(panelHistorial);
+            PonerNombre();
+            Cargar(0);
+        });
+    }
+
+    void PonerNombre()
+    {
+        StartCoroutine(ServicioPerfiles.Listar((perfiles, error) =>
+        {
+            if (error != null) return;
+            foreach (Perfil p in perfiles)
+                if (p.id == perfil.ToString()) titulo.text = "Seguimiento de " + p.name;
+        }));
+    }
+
+    void Cargar(int nueva)
+    {
+        if (cargando || nueva < 0) return;
+        cargando = true;
+        mensaje.text = "Cargando...";
+        botonAnterior.interactable = botonSiguiente.interactable = false;
+
+        // Se pide una de más para saber si hay otra página
+        StartCoroutine(ServicioPanel.Listar(perfil, nueva * PorPagina, PorPagina + 1, (partidas, error) =>
+        {
+            cargando = false;
+            botonAnterior.interactable = botonSiguiente.interactable = true;
+
+            if (error != null)
+            {
+                mensaje.text = error;
+                return;
+            }
+
+            pagina = nueva;
+            foreach (Transform hijo in lista)
+                if (hijo != plantilla.transform) Destroy(hijo.gameObject);
+
+            mensaje.text = partidas.Length == 0 ? "Todavía no hay partidas guardadas." : "";
+            for (int i = 0; i < partidas.Length && i < PorPagina; i++) AgregarFila(partidas[i]);
+
+            botonAnterior.gameObject.SetActive(pagina > 0);
+            botonSiguiente.gameObject.SetActive(partidas.Length > PorPagina);
+        }));
+    }
+
+    void AgregarFila(Participacion partida)
+    {
+        Button fila = Instantiate(plantilla, lista);
+        fila.GetComponentInChildren<Text>().text = FormatoPanel.Resumen(partida, TimeZoneInfo.Local);
+        fila.onClick.AddListener(() =>
+        {
+            mensaje.text = "";
+            detalle.text = FormatoPanel.Detalle(partida, TimeZoneInfo.Local);
+            Mostrar(panelDetalle);
+        });
+        fila.gameObject.SetActive(true);
+    }
+}
