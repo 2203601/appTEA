@@ -1,0 +1,17 @@
+// Qué pantalla corresponde después de ingresar.
+public static class Flujo
+{
+    public const string EscenaIngreso = "IniciarSesion";
+    public const string EscenaPerfiles = "Perfiles";
+    public const string EscenaInicio = "PantallaInicio";
+
+    // Con un perfil ya elegido va directo al inicio; si no, primero hay que elegirlo o crearlo
+    public static string EscenaTrasIngreso()
+    {
+        var servicio = ServicioAutenticacion.Instancia;
+        if (servicio == null || !servicio.HaySesion) return EscenaIngreso;
+
+        bool hayPerfil = PerfilElegido.Obtener(servicio.Sesion.UsuarioId) != System.Guid.Empty;
+        return hayPerfil ? EscenaInicio : EscenaPerfiles;
+    }
+}

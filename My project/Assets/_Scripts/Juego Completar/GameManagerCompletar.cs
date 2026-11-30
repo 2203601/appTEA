@@ -327,7 +327,7 @@ public class GameManagerCompletar : MonoBehaviour
         if (rondaText != null) rondaText.text = "";
         if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesFin);
         if (personaje != null) personaje.SetTrigger(SonreirTrigger);
-        if (panelFin != null) panelFin.Mostrar();
+        if (panelFin != null) panelFin.Celebrar();
     }
 
     string FraseAlAzar(string[] frases)

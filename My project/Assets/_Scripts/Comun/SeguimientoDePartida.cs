@@ -29,7 +29,7 @@ public class SeguimientoDePartida : MonoBehaviour
         Debug.Log(Resumen(sesion));
 
         if (SubidorDeSesiones.Instancia != null) SubidorDeSesiones.Instancia.Registrar(sesion);
-        else Debug.Log("[Sesion] No se guardó: no hay un SubidorDeSesiones en la escena.");
+        else Debug.Log("[Sesion] No se guardó: el subidor no está disponible.");
     }
 
     void Update()

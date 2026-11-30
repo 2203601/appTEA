@@ -134,4 +134,23 @@ public class ColaDeSesionesTests
         Assert.AreEqual(0, transporte.Enviados.Count);
         Assert.AreEqual(1, r.Pendientes);
     }
+
+    // PostgREST busca la función por el nombre de sus parámetros: upload_game_session(payload jsonb)
+    [Test]
+    public void ElEnvioVaDentroDelParametroDeLaFuncion()
+    {
+        var sesion = new RegistroDeSesion(IdsDeJuegos.Memoria, "facil", 1, System.DateTime.UtcNow)
+            .Finalizar(System.DateTime.UtcNow, true);
+        string json = ContratoSubida.ConstruirPayload(System.Guid.NewGuid(), sesion);
+
+        StringAssert.StartsWith("{\"payload\":{\"profile_id\":", json);
+        Assert.AreEqual(json.Split('{').Length, json.Split('}').Length);
+    }
+
+    [Test]
+    public void SiLaFuncionNoExisteLaSesionNoSeDescarta()
+    {
+        Assert.AreEqual(ResultadoSubida.Reintentar, ClienteSubida.Clasificar(404));
+        Assert.AreEqual(ResultadoSubida.Rechazada, ClienteSubida.Clasificar(400));
+    }
 }

@@ -35,6 +35,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Scenes/JuegoLinea.unity
     guid: 36a66f167a6e248af98c8d7ec9635ff7
+  - enabled: 1
+    path: Assets/_Scenes/PantallaInicio.unity
+    guid: a7d650e599b8d4412bf62dbf9503dffc
+  - enabled: 1
+    path: Assets/_Scenes/Perfiles.unity
+    guid: c280017a8cfdd4e4e94b003d00183899
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

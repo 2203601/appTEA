@@ -385,7 +385,7 @@ public class GameManagerEmocion : MonoBehaviour
         
     
         if (feedbackText != null) feedbackText.text = "";
-        if (panelFin != null) panelFin.Mostrar();
+        if (panelFin != null) panelFin.Celebrar();
  
     }
     // Saca la próxima carta del mazo; cuando se vacía, lo vuelve a armar y mezclar

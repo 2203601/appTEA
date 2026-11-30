@@ -42,7 +42,8 @@ public class ClienteSubida
     {
         if (codigoHttp >= 200 && codigoHttp < 300) return ResultadoSubida.Subida;
         if (codigoHttp == 401) return ResultadoSubida.NoAutorizado;
-        if (codigoHttp == 408 || codigoHttp == 429 || codigoHttp >= 500) return ResultadoSubida.Reintentar;
+        // 404: la función no está disponible (base sin aplicar o mal configurada); la sesión no tiene la culpa
+        if (codigoHttp == 404 || codigoHttp == 408 || codigoHttp == 429 || codigoHttp >= 500) return ResultadoSubida.Reintentar;
         if (codigoHttp >= 400) return ResultadoSubida.Rechazada;
         return ResultadoSubida.Reintentar;   // respuesta inesperada: mejor no perder la sesión
     }

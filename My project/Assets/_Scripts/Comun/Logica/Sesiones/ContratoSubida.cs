@@ -49,7 +49,8 @@ public static class ContratoSubida
     public static string ConstruirPayload(Guid perfilId, SesionDeJuego s)
     {
         var j = new StringBuilder();
-        j.Append("{\"profile_id\":").Append(Texto(perfilId.ToString()));
+        // La función de la base recibe un único parámetro llamado "payload"
+        j.Append("{\"payload\":{\"profile_id\":").Append(Texto(perfilId.ToString()));
 
         j.Append(",\"session\":{");
         j.Append("\"id\":").Append(Texto(s.Id.ToString()));
@@ -89,7 +90,7 @@ public static class ContratoSubida
             j.Append(']');
         }
 
-        j.Append('}');
+        j.Append("}}");
         return j.ToString();
     }
 
@@ -103,7 +104,7 @@ public static class ContratoSubida
     static string Fecha(DateTime fecha) =>
         Texto(fecha.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
 
-    static string Texto(string texto)
+    internal static string Texto(string texto)
     {
         var e = new StringBuilder("\"");
         foreach (char c in texto)

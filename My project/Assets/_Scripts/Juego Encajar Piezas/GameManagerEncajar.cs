@@ -469,7 +469,7 @@ public class GameManagerEncajar : MonoBehaviour
         piezasActuales.Clear();
 
         if (feedbackText != null) feedbackText.text = "";
-        if (panelFin != null) panelFin.Mostrar();
+        if (panelFin != null) panelFin.Celebrar();
 
     }
     string FraseAlAzar(string[] frases)

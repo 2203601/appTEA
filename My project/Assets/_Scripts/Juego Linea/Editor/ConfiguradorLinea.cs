@@ -307,7 +307,7 @@ public static class ConfiguradorLinea
 
     // Confeti lento en el mundo: cae desde arriba de la pantalla y se dibuja por encima del Canvas
     // (el Canvas es Screen Space - Camera, así que las partículas de la escena se ven con la misma cámara)
-    static ParticleSystem CrearConfeti()
+    internal static ParticleSystem CrearConfeti()
     {
         if (!AssetDatabase.IsValidFolder(CarpetaMateriales))
             AssetDatabase.CreateFolder("Assets/Prefabs", "Linea");
