@@ -10,7 +10,6 @@ public class FormularioRegistroFamilia : MonoBehaviour
     [SerializeField] private InputField repetirContrasena;
     [SerializeField] private Button botonCrear;
     [SerializeField] private Text mensaje;
-    [SerializeField] private string escenaSiguiente = "Menu";
 
     void Awake()
     {
@@ -37,7 +36,7 @@ public class FormularioRegistroFamilia : MonoBehaviour
             // Si el proyecto no pide confirmar el correo, la sesión ya queda iniciada
             if (bien && ServicioAutenticacion.Instancia.HaySesion)
             {
-                SceneManager.LoadScene(escenaSiguiente);
+                SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
                 return;
             }
             mensaje.text = aviso;

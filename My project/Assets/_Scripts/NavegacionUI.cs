@@ -15,6 +15,18 @@ public class NavegacionUI : MonoBehaviour
     {
         SceneManager.LoadScene("INICIO");
     }
+
+    // Pantalla de inicio: botón de juegos
+    public void IrAMenu()
+    {
+        SceneManager.LoadScene("Menu");
+    }
+
+    // Botón "Usuario": cambiar de perfil, agregar otro o cerrar sesión
+    public void IrAPerfiles()
+    {
+        SceneManager.LoadScene(Flujo.EscenaPerfiles);
+    }
  
  
 }

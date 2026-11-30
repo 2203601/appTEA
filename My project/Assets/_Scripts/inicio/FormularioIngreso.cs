@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Pantalla IniciarSesion: manda el correo y la contraseña y, si son correctos, pasa al menú.
+// Pantalla IniciarSesion: manda el correo y la contraseña y, si son correctos, sigue (ver Flujo).
 // Si ya hay una sesión guardada en la tablet, pasa directo.
 public class FormularioIngreso : MonoBehaviour
 {
@@ -10,7 +10,6 @@ public class FormularioIngreso : MonoBehaviour
     [SerializeField] private InputField contrasena;
     [SerializeField] private Button botonIngresar;
     [SerializeField] private Text mensaje;
-    [SerializeField] private string escenaSiguiente = "Menu";
 
     void Start()
     {
@@ -18,7 +17,7 @@ public class FormularioIngreso : MonoBehaviour
         botonIngresar.onClick.AddListener(Ingresar);
 
         var servicio = ServicioAutenticacion.Instancia;
-        if (servicio != null && servicio.HaySesion) SceneManager.LoadScene(escenaSiguiente);
+        if (servicio != null && servicio.HaySesion) SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
     }
 
     void Ingresar()
@@ -32,7 +31,7 @@ public class FormularioIngreso : MonoBehaviour
 
             if (bien)
             {
-                SceneManager.LoadScene(escenaSiguiente);
+                SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
                 return;
             }
             mensaje.text = aviso;

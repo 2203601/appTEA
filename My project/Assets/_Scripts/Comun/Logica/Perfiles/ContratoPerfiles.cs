@@ -1,0 +1,54 @@
+using System;
+using System.Linq;
+
+// Pedidos sobre la tabla profiles y validación de los datos. No usa Unity.
+public static class ContratoPerfiles
+{
+    public const int EdadMinima = 6;
+    public const int EdadMaxima = 10;
+    public const int LargoMaximoNombre = 40;
+
+    public const string RutaCrear = "/rest/v1/profiles";
+
+    // Se filtra por el adulto: un profesional vinculado también puede leer perfiles ajenos
+    public static string RutaListar(string usuarioId) =>
+        "/rest/v1/profiles?select=id,name,age,dni&user_id=eq." + Uri.EscapeDataString(usuarioId) +
+        "&order=created_at.asc";
+
+    // Devuelve null si los datos se pueden guardar, o el mensaje para mostrar
+    public static string Validar(string nombre, string edad, string dni)
+    {
+        if (string.IsNullOrWhiteSpace(nombre)) return "Escribí el nombre.";
+        if (nombre.Trim().Length > LargoMaximoNombre) return "El nombre es muy largo.";
+        if (!int.TryParse((edad ?? "").Trim(), out int años) || años < EdadMinima || años > EdadMaxima)
+            return "La edad tiene que estar entre " + EdadMinima + " y " + EdadMaxima + ".";
+
+        string numero = NormalizarDni(dni);
+        if (numero != null && (numero.Length < 7 || numero.Length > 8 || !numero.All(c => c >= '0' && c <= '9')))
+            return "El DNI tiene que tener 7 u 8 números.";
+        return null;
+    }
+
+    // Sin puntos ni espacios; null si quedó vacío (el DNI es opcional)
+    public static string NormalizarDni(string dni)
+    {
+        string limpio = (dni ?? "").Replace(".", "").Replace(" ", "");
+        return limpio.Length == 0 ? null : limpio;
+    }
+
+    public static string CuerpoCrear(string usuarioId, string nombre, int edad, string dni)
+    {
+        string numero = NormalizarDni(dni);
+        return "{\"user_id\":" + ContratoSubida.Texto(usuarioId) +
+               ",\"name\":" + ContratoSubida.Texto(nombre.Trim()) +
+               ",\"age\":" + edad +
+               ",\"dni\":" + (numero == null ? "null" : ContratoSubida.Texto(numero)) + "}";
+    }
+
+    public static string MensajeDeError(int codigoHttp)
+    {
+        if (codigoHttp == 0) return "No hay conexión. Revisá internet y probá de nuevo.";
+        if (codigoHttp == 401) return "La sesión venció. Cerrá sesión y volvé a ingresar.";
+        return "No se pudo completar. Probá de nuevo más tarde.";
+    }
+}

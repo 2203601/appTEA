@@ -82,7 +82,7 @@ public static class ConfiguradorCuentas
     }
 
     // Busca un hijo directo por nombre (alguno tiene un espacio de más al principio)
-    static Transform Hijo(Transform padre, string nombre)
+    internal static Transform Hijo(Transform padre, string nombre)
     {
         foreach (Transform hijo in padre)
             if (hijo.name.Trim() == nombre) return hijo;
@@ -108,7 +108,7 @@ public static class ConfiguradorCuentas
     }
 
     // Botón con la misma imagen que los campos de texto
-    static Button Boton(Transform padre, string nombre, string contenido, Vector2 posicion, Vector2 tamano, InputField modelo)
+    internal static Button Boton(Transform padre, string nombre, string contenido, Vector2 posicion, Vector2 tamano, InputField modelo)
     {
         Quitar(padre, nombre);
         RectTransform rect = ConfiguradorCompletar.CrearRect(nombre, padre, posicion, tamano);
@@ -126,7 +126,7 @@ public static class ConfiguradorCuentas
         return boton;
     }
 
-    static Text Mensaje(Transform padre, Vector2 posicion, Vector2 tamano)
+    internal static Text Mensaje(Transform padre, Vector2 posicion, Vector2 tamano)
     {
         Quitar(padre, "Mensaje");
         return ConfiguradorCompletar.CrearTexto("Mensaje", padre, "", posicion, tamano, 15, Fuente());
@@ -138,7 +138,7 @@ public static class ConfiguradorCuentas
         if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
     }
 
-    static T Componente<T>(GameObject objeto) where T : Component
+    internal static T Componente<T>(GameObject objeto) where T : Component
     {
         T existente = objeto.GetComponent<T>();
         return existente != null ? existente : objeto.AddComponent<T>();

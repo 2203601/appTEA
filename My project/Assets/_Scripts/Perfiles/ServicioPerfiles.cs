@@ -1,0 +1,72 @@
+using System;
+using System.Collections;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
+
+// Lee y crea los perfiles del adulto que ingresó. Se usa con StartCoroutine.
+public static class ServicioPerfiles
+{
+    // alTerminar recibe (perfiles, null) o (null, mensaje de error)
+    public static IEnumerator Listar(Action<Perfil[], string> alTerminar)
+    {
+        yield return Pedir("GET", sesion => ContratoPerfiles.RutaListar(sesion.UsuarioId), null,
+            (perfiles, error) => alTerminar(perfiles, error));
+    }
+
+    // alTerminar recibe (perfil creado, null) o (null, mensaje de error)
+    public static IEnumerator Crear(string nombre, int edad, string dni, Action<Perfil, string> alTerminar)
+    {
+        yield return Pedir("POST", sesion => ContratoPerfiles.RutaCrear,
+            sesion => ContratoPerfiles.CuerpoCrear(sesion.UsuarioId, nombre, edad, dni),
+            (perfiles, error) =>
+            {
+                if (error == null && perfiles.Length == 1) alTerminar(perfiles[0], null);
+                else alTerminar(null, error ?? ContratoPerfiles.MensajeDeError(-1));
+            });
+    }
+
+    static IEnumerator Pedir(string metodo, Func<SesionUsuario, string> rutaDe, Func<SesionUsuario, string> cuerpoDe,
+        Action<Perfil[], string> alTerminar)
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        yield return auth.PrepararToken();
+
+        if (!auth.HaySesion || auth.Config == null || !auth.Config.EstaCompleta)
+        {
+            alTerminar(null, ContratoPerfiles.MensajeDeError(401));
+            yield break;
+        }
+
+        SesionUsuario sesion = auth.Sesion;
+        string url = auth.Config.urlProyecto.Trim().TrimEnd('/') + rutaDe(sesion);
+
+        using (var peticion = new UnityWebRequest(url, metodo))
+        {
+            if (cuerpoDe != null)
+            {
+                peticion.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(cuerpoDe(sesion)));
+                peticion.SetRequestHeader("Content-Type", "application/json");
+                peticion.SetRequestHeader("Prefer", "return=representation");   // devuelve la fila creada
+            }
+            peticion.downloadHandler = new DownloadHandlerBuffer();
+            peticion.timeout = 20;
+            peticion.SetRequestHeader("apikey", auth.Config.anonKey.Trim());
+            peticion.SetRequestHeader("Authorization", "Bearer " + sesion.TokenAcceso);
+
+            yield return peticion.SendWebRequest();
+
+            int codigo = peticion.result == UnityWebRequest.Result.ConnectionError ? 0 : (int)peticion.responseCode;
+            if (codigo < 200 || codigo >= 300)
+            {
+                if (codigo != 0) Debug.LogWarning("[Perfiles] " + codigo + ": " + peticion.downloadHandler.text);
+                alTerminar(null, ContratoPerfiles.MensajeDeError(codigo));
+                yield break;
+            }
+
+            // La API devuelve una lista; JsonUtility necesita que esté dentro de un objeto
+            var lista = JsonUtility.FromJson<ListaDePerfiles>("{\"items\":" + peticion.downloadHandler.text + "}");
+            alTerminar(lista.items ?? new Perfil[0], null);
+        }
+    }
+}

@@ -48,6 +48,15 @@ public class ServicioAutenticacion : MonoBehaviour
         if (Sesion.NecesitaRenovar(DateTime.UtcNow)) StartCoroutine(Renovar());
     }
 
+    public ConfigSupabase Config => config;
+
+    // Antes de pedir datos: renueva el token si está por vencer (por ejemplo, al abrir la app)
+    public IEnumerator PrepararToken()
+    {
+        while (renovando) yield return null;
+        if (Sesion != null && Sesion.NecesitaRenovar(DateTime.UtcNow)) yield return Renovar();
+    }
+
     // alTerminar recibe (true, aviso) o (false, mensaje de error)
     public void Registrar(string email, string contrasena, string nombre, Action<bool, string> alTerminar)
     {
