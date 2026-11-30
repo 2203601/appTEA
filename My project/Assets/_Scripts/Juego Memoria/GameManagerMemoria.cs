@@ -225,8 +225,8 @@ public class MemoriaGameManager : MonoBehaviour
  
     void Win()
     {
-        partida.Terminar(true);
-        if (panelFin != null) panelFin.Mostrar();
+        partida.Terminar(true);   // el tiempo de juego termina con la última carta
+        if (panelFin != null) panelFin.Celebrar();
     }
     // Update is called once per frame
     public void BackToMenu()

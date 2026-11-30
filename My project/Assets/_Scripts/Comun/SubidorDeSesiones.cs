@@ -4,78 +4,116 @@ using UnityEngine;
 using UnityEngine.Networking;
 
 // Guarda las sesiones terminadas en la cola local y las sube cuando se puede.
-// Si no hay configuración, token o conexión, las sesiones quedan en el dispositivo y se reintenta más tarde.
+// Si no hay conexión, las sesiones quedan en el dispositivo y se reintenta más tarde.
+// Se crea solo al arrancar la app (no hace falta ponerlo en las escenas).
 public class SubidorDeSesiones : MonoBehaviour
 {
-    public ConfigSupabase config;
-    [Tooltip("Cada cuántos segundos reintenta si quedaron sesiones pendientes")]
-    public float segundosEntreReintentos = 60f;
+    const float SegundosEntreReintentos = 60f;
 
-    static SubidorDeSesiones instancia;
+    public static SubidorDeSesiones Instancia { get; private set; }
+
+    // Una cola por cuenta: lo pendiente solo se sube con la cuenta del adulto que lo generó.
+    // Si la sesión se vence, la cola se conserva para seguir anotando y subir al volver a ingresar.
     ColaDeSesiones cola;
+    string usuarioCola;
     bool subiendo;
     float proximoIntento;
 
-    // El inicio de sesión (todavía no implementado) debe completar estos dos datos
-    public string TokenUsuario { get; set; }
-    public System.Guid PerfilActivo { get; set; }
-
-    public static SubidorDeSesiones Instancia => instancia;
     public int Pendientes => cola != null ? cola.Pendientes : 0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Crear()
+    {
+        if (Instancia != null) return;
+        var objeto = new GameObject("SubidorDeSesiones");
+        DontDestroyOnLoad(objeto);
+        objeto.AddComponent<SubidorDeSesiones>();
+    }
 
     void Awake()
     {
-        if (instancia != null && instancia != this)
+        Instancia = this;
+        var auth = ServicioAutenticacion.Instancia;
+        if (auth == null) return;
+        auth.SesionCambiada += AlCambiarSesion;
+        AlCambiarSesion();
+    }
+
+    void OnDestroy()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (auth != null) auth.SesionCambiada -= AlCambiarSesion;
+    }
+
+    void AlCambiarSesion()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (!auth.HaySesion) return;
+
+        string usuario = auth.Sesion.UsuarioId;
+        if (usuario != usuarioCola)
         {
-            Destroy(gameObject);
-            return;
+            usuarioCola = usuario;
+            cola = new ColaDeSesiones(new AlmacenArchivoCola("sesiones_pendientes_" + usuario + ".txt"));
         }
-        instancia = this;
-        DontDestroyOnLoad(gameObject);
-        cola = new ColaDeSesiones(new AlmacenArchivoCola());
+        IntentarSubir();
     }
 
     void Update()
     {
-        if (cola.Pendientes > 0 && !subiendo && Time.unscaledTime >= proximoIntento) IntentarSubir();
+        if (Pendientes > 0 && !subiendo && Time.unscaledTime >= proximoIntento) IntentarSubir();
     }
 
     // Lo llama cada juego al terminar la partida
     public void Registrar(SesionDeJuego sesion)
     {
         if (sesion == null) return;
-        if (PerfilActivo == System.Guid.Empty)
+
+        System.Guid perfil = cola != null ? PerfilElegido.Obtener(usuarioCola) : System.Guid.Empty;
+        if (perfil == System.Guid.Empty)
         {
-            Debug.LogWarning("Sesión no registrada: no hay un perfil activo.");
+            Debug.LogWarning("[Sesion] No se guardó: hay que iniciar sesión y elegir un perfil.");
             return;
         }
-        cola.Encolar(PerfilActivo, sesion);
+
+        if (!cola.Encolar(perfil, sesion))
+        {
+            Debug.LogWarning("[Sesion] No se guardó: los datos de la partida no son válidos.");
+            return;
+        }
+        Debug.Log("[Sesion] En cola para subir (" + cola.Pendientes + " pendientes).");
         IntentarSubir();
     }
 
     public void IntentarSubir()
     {
-        proximoIntento = Time.unscaledTime + segundosEntreReintentos;
-        if (subiendo || cola.Pendientes == 0) return;
-        if (config == null || !config.EstaCompleta || string.IsNullOrEmpty(TokenUsuario)) return;
-        StartCoroutine(Vaciar());
+        proximoIntento = Time.unscaledTime + SegundosEntreReintentos;
+        if (subiendo || Pendientes == 0 || !isActiveAndEnabled) return;
+        StartCoroutine(Vaciar(cola, usuarioCola));
     }
 
-    IEnumerator Vaciar()
+    IEnumerator Vaciar(ColaDeSesiones pendientes, string usuario)
     {
         subiendo = true;
-        string url = config.urlProyecto.TrimEnd('/') + ContratoSubida.Ruta;
+        var auth = ServicioAutenticacion.Instancia;
 
-        while (cola.TieneProxima(out string payload))
+        while (pendientes.TieneProxima(out string payload))
         {
+            yield return auth.PrepararToken();
+
+            // Se cerró la sesión o ingresó otra cuenta: esta cola espera a su dueño
+            if (!auth.HaySesion || auth.Sesion.UsuarioId != usuario) break;
+            if (auth.Config == null || !auth.Config.EstaCompleta) break;
+
+            string url = auth.Config.urlProyecto.Trim().TrimEnd('/') + ContratoSubida.Ruta;
             using (var peticion = new UnityWebRequest(url, "POST"))
             {
                 peticion.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(payload));
                 peticion.downloadHandler = new DownloadHandlerBuffer();
                 peticion.timeout = 20;
                 peticion.SetRequestHeader("Content-Type", "application/json");
-                peticion.SetRequestHeader("apikey", config.anonKey);
-                peticion.SetRequestHeader("Authorization", "Bearer " + TokenUsuario);
+                peticion.SetRequestHeader("apikey", auth.Config.anonKey.Trim());
+                peticion.SetRequestHeader("Authorization", "Bearer " + auth.Sesion.TokenAcceso);
 
                 yield return peticion.SendWebRequest();
 
@@ -84,10 +122,12 @@ public class SubidorDeSesiones : MonoBehaviour
                     ? ResultadoSubida.Reintentar
                     : ClienteSubida.Clasificar((int)peticion.responseCode);
 
-                if (resultado == ResultadoSubida.Rechazada)
-                    Debug.LogWarning("Sesión rechazada por el servidor (" + peticion.responseCode + "): " + peticion.downloadHandler.text);
+                if (resultado == ResultadoSubida.Subida) Debug.Log("[Sesion] Guardada en la base.");
+                else if (resultado == ResultadoSubida.Rechazada)
+                    Debug.LogWarning("[Sesion] Rechazada por el servidor (" + peticion.responseCode + "): " + peticion.downloadHandler.text);
+                else Debug.Log("[Sesion] No se pudo subir ahora (" + resultado + "): queda pendiente.");
 
-                if (!cola.Resolver(resultado)) break;
+                if (!pendientes.Resolver(resultado)) break;
             }
         }
         subiendo = false;

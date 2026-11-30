@@ -104,7 +104,7 @@ public static class ConfiguradorPerfiles
     static void ConfigurarInicio(Transform canvas)
     {
         // Las tarjetas de juegos van en el menú, no acá. Este objeto además ocultaba BotonArmario.
-        foreach (var tarjetas in Object.FindObjectsByType<GamesMenuManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var tarjetas in Object.FindObjectsByType<GamesMenuManager>(FindObjectsInactive.Include))
             Object.DestroyImmediate(tarjetas.gameObject);
 
         // BotonArmario (izquierda) queda visible y sin acción hasta que exista la pantalla del personaje
