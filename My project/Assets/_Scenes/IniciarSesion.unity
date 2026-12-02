@@ -1850,7 +1850,6 @@ MonoBehaviour:
   contrasena: {fileID: 811431245}
   botonIngresar: {fileID: 687799893}
   mensaje: {fileID: 1794181355}
-  escenaSiguiente: Menu
 --- !u!1 &1794181354
 GameObject:
   m_ObjectHideFlags: 0

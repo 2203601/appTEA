@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -31,11 +32,49 @@ public class FormularioIngreso : MonoBehaviour
 
             if (bien)
             {
-                SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
+                StartCoroutine(Identificar());
                 return;
             }
             mensaje.text = aviso;
             botonIngresar.interactable = true;
         });
+    }
+
+    // Con la sesión iniciada, primero se mira si es administrador; si no, si es profesional o familia
+    IEnumerator Identificar()
+    {
+        string usuario = ServicioAutenticacion.Instancia.Sesion.UsuarioId;
+        int codigo = 0;
+        string texto = "";
+        yield return PedidoSupabase.Enviar(ContratoAdministracion.RutaRol(usuario), null, (c, t) => { codigo = c; texto = t; });
+
+        if (!PedidoSupabase.Exito(codigo))
+        {
+            Continuar(null, ContratoPerfiles.MensajeDeError(codigo));
+            yield break;
+        }
+        if (ContratoAdministracion.EsAdministrador(PedidoSupabase.LeerLista<ListaDeRoles>(texto)))
+        {
+            TipoDeCuenta.Guardar(usuario, TipoCuenta.Administrador);
+            SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
+            yield break;
+        }
+        yield return ServicioProfesional.Resolver(Continuar);
+    }
+
+    // Con la sesión iniciada: según el tipo de cuenta, a los perfiles o a la pantalla del profesional
+    void Continuar(Profesional profesional, string error)
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (error != null || !auth.HaySesion)
+        {
+            // Sin saber qué cuenta es no se sigue: se cierra la sesión para reintentar
+            auth.CerrarSesion();
+            mensaje.text = error;
+            botonIngresar.interactable = true;
+            return;
+        }
+        TipoDeCuenta.Guardar(auth.Sesion.UsuarioId, profesional != null ? TipoCuenta.Profesional : TipoCuenta.Familia);
+        SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
     }
 }

@@ -26,6 +26,9 @@ public class FormularioRegistroFamilia : MonoBehaviour
             return;
         }
 
+        // Una sesión vieja guardada en la tablet no debe confundirse con la cuenta nueva
+        if (ServicioAutenticacion.Instancia.HaySesion) ServicioAutenticacion.Instancia.CerrarSesion();
+
         botonCrear.interactable = false;
         mensaje.text = "Creando la cuenta...";
 
