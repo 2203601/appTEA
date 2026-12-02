@@ -19,9 +19,7 @@ public static class ConfiguradorProfesionales
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        // Si la escena ya existe no se pisa: para rearmarla hay que borrarla antes
-        if (File.Exists(EscenaProfesional)) Debug.Log("[Profesionales] La escena Profesional ya existe: no se modifica.");
-        else CrearEscena();
+        CrearEscena();   // rehace la escena Profesional completa
 
         Modificar(EscenaIngreso, ConfigurarIngreso);
         Modificar(EscenaRegistro, ConfigurarRegistro);
@@ -145,6 +143,10 @@ public static class ConfiguradorProfesionales
     // Campo armado desde cero con los controles estándar de Unity (no se copia otro campo) y con el mismo aspecto que el modelo
     static InputField Copia(InputField modelo, Transform paso, string nombre, string ayuda, float y,
         InputField.ContentType tipo, int largo)
+        => Copia(modelo, paso, nombre, ayuda, new Vector2(160, y), 218.18f, tipo, largo);
+
+    internal static InputField Copia(InputField modelo, Transform paso, string nombre, string ayuda, Vector2 posicion,
+        float ancho, InputField.ContentType tipo, int largo)
     {
         Transform viejo = paso.Find(nombre);
         if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
@@ -156,8 +158,8 @@ public static class ConfiguradorProfesionales
 
         var rect = (RectTransform)objeto.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(160, y);
-        rect.sizeDelta = new Vector2(218.18f, 34.91f);   // igual que los demás: más bajo y el texto no entra
+        rect.anchoredPosition = posicion;
+        rect.sizeDelta = new Vector2(ancho, 34.91f);   // igual que los demás: más bajo y el texto no entra
 
         var imagen = objeto.GetComponent<Image>();
         var imagenModelo = modelo.GetComponent<Image>();
@@ -203,8 +205,10 @@ public static class ConfiguradorProfesionales
         texto.raycastTarget = false;
     }
 
+    // La escena Profesional tiene dos vistas: el estado de la cuenta (sin verificar) y el panel (verificada)
     static void CrearEscena()
     {
+        if (File.Exists(EscenaProfesional)) AssetDatabase.DeleteAsset(EscenaProfesional);
         AssetDatabase.CopyAsset(EscenaIngreso, EscenaProfesional);
         var escena = EditorSceneManager.OpenScene(EscenaProfesional);
         Transform canvas = GameObject.Find("Canvas").transform;
@@ -222,20 +226,53 @@ public static class ConfiguradorProfesionales
         foreach (Transform t in sobran) Object.DestroyImmediate(t.gameObject);
 
         InputField modelo = campoModelo.GetComponent<InputField>();
-        Text estado = ConfiguradorCompletar.CrearTexto("Estado", canvas, "", new Vector2(185, 15), new Vector2(360, 60), 18, titulo.font);
-        Text mensaje = ConfiguradorCuentas.Mensaje(canvas, new Vector2(185, -55), new Vector2(340, 70));
-        Button actualizar = ConfiguradorCuentas.Boton(canvas, "BotonActualizar", "Actualizar",
-            new Vector2(185, -115), new Vector2(150, 30), modelo);
-        Button cerrar = ConfiguradorCuentas.Boton(canvas, "BotonCerrarSesion", "Cerrar sesión",
-            new Vector2(185, -155), new Vector2(150, 30), modelo);
+        Font fuente = titulo.font;
+        Vector2 cero = Vector2.zero;
+
+        Transform vistaEstado = ConfiguradorCompletar.CrearRect("PanelEstado", canvas, cero, new Vector2(10, 10));
+        Transform vistaInicio = ConfiguradorCompletar.CrearRect("PanelInicio", canvas, cero, new Vector2(10, 10));
+        Text mensaje = ConfiguradorCuentas.Mensaje(canvas, new Vector2(185, -192), new Vector2(380, 36));
+
+        // Cuenta sin verificar
+        Text estado = ConfiguradorCompletar.CrearTexto("Estado", vistaEstado, "", new Vector2(185, 40), new Vector2(360, 70), 20, fuente);
+        Text explicacion = ConfiguradorCompletar.CrearTexto("Explicacion", vistaEstado, "", new Vector2(185, -30), new Vector2(340, 70), 16, fuente);
+        Button actualizar = ConfiguradorCuentas.Boton(vistaEstado, "BotonActualizar", "Actualizar", new Vector2(185, -95), new Vector2(150, 30), modelo);
+
+        // Cuenta verificada: inicio con dos opciones; cada una abre su propio panel
+        Text datos = ConfiguradorCompletar.CrearTexto("Datos", vistaInicio, "", new Vector2(185, 60), new Vector2(360, 26), 16, fuente);
+        Button irAPacientes = ConfiguradorCuentas.Boton(vistaInicio, "BotonPacientes", "Mis pacientes", new Vector2(185, 15), new Vector2(240, 36), modelo);
+        Button irAVincular = ConfiguradorCuentas.Boton(vistaInicio, "BotonIrAVincular", "Vincular paciente", new Vector2(185, -30), new Vector2(240, 36), modelo);
+
+        Transform vistaPacientes = ConfiguradorCompletar.CrearRect("PanelPacientes", canvas, cero, new Vector2(10, 10));
+        Text pacientes = ConfiguradorCompletar.CrearTexto("Pacientes", vistaPacientes, "", new Vector2(185, 20), new Vector2(360, 120), 17, fuente);
+        pacientes.alignment = TextAnchor.UpperCenter;
+        pacientes.verticalOverflow = VerticalWrapMode.Overflow;
+        Button volverPacientes = ConfiguradorCuentas.Boton(vistaPacientes, "BotonVolver", "Volver", new Vector2(185, -105), new Vector2(140, 30), modelo);
+
+        Transform vistaVincular = ConfiguradorCompletar.CrearRect("PanelVincular", canvas, cero, new Vector2(10, 10));
+        ConfiguradorCompletar.CrearTexto("Instruccion", vistaVincular, "Pedile a la familia el código de vinculación e ingresalo acá.",
+            new Vector2(185, 40), new Vector2(360, 50), 16, fuente);
+        InputField codigo = Copia(modelo, vistaVincular, "CodigoInput", "Código (A1B2C-3D4E5)", new Vector2(185, -10), 240, InputField.ContentType.Standard, 12);
+        Button vincular = ConfiguradorCuentas.Boton(vistaVincular, "BotonVincular", "Vincular", new Vector2(185, -58), new Vector2(140, 34), modelo);
+        Button volverVincular = ConfiguradorCuentas.Boton(vistaVincular, "BotonVolver", "Volver", new Vector2(185, -105), new Vector2(140, 30), modelo);
+
+        Button cerrar = ConfiguradorCuentas.Boton(canvas, "BotonCerrarSesion", "Cerrar sesión", new Vector2(185, -140), new Vector2(150, 30), modelo);
         Object.DestroyImmediate(campoModelo.gameObject);
 
         var pantalla = canvas.gameObject.AddComponent<PantallaProfesional>();
-        ConfiguradorCompletar.Asignar(pantalla, "estado", estado);
-        ConfiguradorCompletar.Asignar(pantalla, "mensaje", mensaje);
-        ConfiguradorCompletar.Asignar(pantalla, "botonActualizar", actualizar);
-        ConfiguradorCompletar.Asignar(pantalla, "botonCerrarSesion", cerrar);
+        var campos = new Dictionary<string, Object>
+        {
+            { "titulo", titulo }, { "mensaje", mensaje }, { "botonCerrarSesion", cerrar },
+            { "panelEstado", vistaEstado.gameObject }, { "estado", estado }, { "explicacion", explicacion }, { "botonActualizar", actualizar },
+            { "panelInicio", vistaInicio.gameObject }, { "datos", datos }, { "botonPacientes", irAPacientes }, { "botonIrAVincular", irAVincular },
+            { "panelPacientes", vistaPacientes.gameObject }, { "pacientes", pacientes }, { "botonVolverPacientes", volverPacientes },
+            { "panelVincular", vistaVincular.gameObject }, { "codigo", codigo }, { "botonVincular", vincular }, { "botonVolverVincular", volverVincular },
+        };
+        foreach (var c in campos) ConfiguradorCompletar.Asignar(pantalla, c.Key, c.Value);
 
+        vistaInicio.gameObject.SetActive(false);
+        vistaPacientes.gameObject.SetActive(false);
+        vistaVincular.gameObject.SetActive(false);
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         Debug.Log("[Profesionales] Escena Profesional creada.");

@@ -66,6 +66,9 @@ public class FormularioRegistroProfesional : MonoBehaviour
             return;
         }
 
+        // Una sesión vieja guardada en la tablet no debe confundirse con la cuenta nueva
+        if (ServicioAutenticacion.Instancia.HaySesion) ServicioAutenticacion.Instancia.CerrarSesion();
+
         botonCrear.interactable = false;
         mensaje.text = "Creando la cuenta...";
 
@@ -79,7 +82,7 @@ public class FormularioRegistroProfesional : MonoBehaviour
             // Si el proyecto no pide confirmar el correo, la sesión ya queda iniciada
             if (bien && ServicioAutenticacion.Instancia.HaySesion)
             {
-                TipoDeCuenta.Guardar(ServicioAutenticacion.Instancia.Sesion.UsuarioId, true);
+                TipoDeCuenta.Guardar(ServicioAutenticacion.Instancia.Sesion.UsuarioId, TipoCuenta.Profesional);
                 SceneManager.LoadScene(Flujo.EscenaProfesional);
                 return;
             }

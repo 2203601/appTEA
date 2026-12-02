@@ -1,15 +1,21 @@
 using UnityEngine;
 
-// Si la cuenta es de un profesional o de una familia. Se recuerda para abrir la pantalla correcta sin consultar.
+public enum TipoCuenta { Familia = 0, Profesional = 1, Administrador = 2 }
+
+// Qué tipo de cuenta es. Se recuerda para abrir la pantalla correcta sin consultar.
 public static class TipoDeCuenta
 {
     static string Clave(string usuarioId) => "tipo_cuenta_" + usuarioId;
 
-    public static bool EsProfesional(string usuarioId) => PlayerPrefs.GetInt(Clave(usuarioId), 0) == 1;
+    public static TipoCuenta Obtener(string usuarioId) => (TipoCuenta)PlayerPrefs.GetInt(Clave(usuarioId), 0);
 
-    public static void Guardar(string usuarioId, bool profesional)
+    public static bool EsProfesional(string usuarioId) => Obtener(usuarioId) == TipoCuenta.Profesional;
+
+    public static bool EsAdministrador(string usuarioId) => Obtener(usuarioId) == TipoCuenta.Administrador;
+
+    public static void Guardar(string usuarioId, TipoCuenta tipo)
     {
-        PlayerPrefs.SetInt(Clave(usuarioId), profesional ? 1 : 0);
+        PlayerPrefs.SetInt(Clave(usuarioId), (int)tipo);
         PlayerPrefs.Save();
     }
 }
