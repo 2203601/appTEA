@@ -31,11 +31,27 @@ public class FormularioIngreso : MonoBehaviour
 
             if (bien)
             {
-                SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
+                StartCoroutine(ServicioProfesional.Resolver(Continuar));
                 return;
             }
             mensaje.text = aviso;
             botonIngresar.interactable = true;
         });
+    }
+
+    // Con la sesión iniciada: según el tipo de cuenta, a los perfiles o a la pantalla del profesional
+    void Continuar(Profesional profesional, string error)
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (error != null || !auth.HaySesion)
+        {
+            // Sin saber qué cuenta es no se sigue: se cierra la sesión para reintentar
+            auth.CerrarSesion();
+            mensaje.text = error;
+            botonIngresar.interactable = true;
+            return;
+        }
+        TipoDeCuenta.Guardar(auth.Sesion.UsuarioId, profesional != null);
+        SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
     }
 }

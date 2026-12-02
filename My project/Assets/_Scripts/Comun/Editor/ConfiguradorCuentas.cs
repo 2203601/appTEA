@@ -90,7 +90,7 @@ public static class ConfiguradorCuentas
         return null;
     }
 
-    static InputField Campo(Transform padre, string nombre, string ayuda, InputField.ContentType tipo)
+    internal static InputField Campo(Transform padre, string nombre, string ayuda, InputField.ContentType tipo)
     {
         Transform t = Hijo(padre, nombre);
         InputField campo = t != null ? t.GetComponent<InputField>() : null;

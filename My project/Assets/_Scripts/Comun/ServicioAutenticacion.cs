@@ -60,10 +60,19 @@ public class ServicioAutenticacion : MonoBehaviour
     // alTerminar recibe (true, aviso) o (false, mensaje de error)
     public void Registrar(string email, string contrasena, string nombre, Action<bool, string> alTerminar)
     {
-        string problema = ContratoAuth.ValidarDatos(email, contrasena) ?? FaltaConfiguracion();
+        string problema = ContratoAuth.ValidarDatos(email, contrasena);
         if (problema != null) { alTerminar?.Invoke(false, problema); return; }
 
-        StartCoroutine(Enviar(ContratoAuth.RutaRegistro, ContratoAuth.CuerpoRegistro(email, contrasena, nombre), null,
+        RegistrarConCuerpo(ContratoAuth.CuerpoRegistro(email, contrasena, nombre), alTerminar);
+    }
+
+    // Para registros con más datos (profesionales). Los datos ya tienen que estar validados.
+    public void RegistrarConCuerpo(string cuerpo, Action<bool, string> alTerminar)
+    {
+        string problema = FaltaConfiguracion();
+        if (problema != null) { alTerminar?.Invoke(false, problema); return; }
+
+        StartCoroutine(Enviar(ContratoAuth.RutaRegistro, cuerpo, null,
             (codigo, texto) =>
             {
                 if (!Exito(codigo)) { alTerminar?.Invoke(false, Error(codigo, texto)); return; }
