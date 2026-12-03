@@ -50,8 +50,65 @@ public class RespuestaCodigo
     public string assignment_id;
 }
 
+// Lado de la familia: un profesional vinculado a uno de sus perfiles (lo devuelve my_linked_professionals,
+// que expone solo nombre y matrícula, nunca el DNI ni el correo)
+[Serializable]
+public class VinculoFamilia
+{
+    public string assignment_id;
+    public string profile_id;
+    public string professional_name;
+    public string license_number;
+    public string verification_status;
+    public string assigned_at;
+}
+
+[Serializable]
+public class ListaDeVinculos
+{
+    public VinculoFamilia[] items;
+}
+
+// Lo que devuelve create_link_code: el código para pasarle al profesional y hasta cuándo sirve
+[Serializable]
+public class CodigoGenerado
+{
+    public string code;
+    public string valid_until;
+}
+
+[Serializable]
+public class ListaDeCodigos
+{
+    public CodigoGenerado[] items;
+}
+
 public static class ContratoVinculacion
 {
+    public const string RutaVinculos = "/rest/v1/rpc/my_linked_professionals";
+    public const string RutaGenerar = "/rest/v1/rpc/create_link_code";
+    public const string RutaRevocar = "/rest/v1/rpc/revoke_assignment";
+    public const string CuerpoVacio = "{}";
+    public const int VinculosVisibles = 4;
+
+    public static string CuerpoGenerar(string perfilId) => "{\"p_profile\":" + ContratoSubida.Texto(perfilId) + "}";
+
+    public static string CuerpoRevocar(string asignacionId) => "{\"p_assignment\":" + ContratoSubida.Texto(asignacionId) + "}";
+
+    public static VinculoFamilia[] DelPerfil(VinculoFamilia[] vinculos, string perfilId) =>
+        (vinculos ?? new VinculoFamilia[0]).Where(v => v != null && v.profile_id == perfilId).ToArray();
+
+    public static string TextoVinculo(VinculoFamilia v) =>
+        (string.IsNullOrWhiteSpace(v.professional_name) ? "Profesional" : v.professional_name.Trim()) +
+        " · Matrícula " + (string.IsNullOrEmpty(v.license_number) ? "-" : v.license_number);
+
+    // La base guarda la hora en UTC; se muestra en la hora del dispositivo
+    public static string Vencimiento(string iso, TimeZoneInfo zona)
+    {
+        string fecha = FormatoPanel.Fecha(iso, zona);
+        return fecha == "-" ? "Vence en 24 horas." : "Vence el " + fecha + ".";
+    }
+
     public const string RutaCanjear = "/rest/v1/rpc/redeem_link_code";
     public const int LargoCodigo = 10;
 
