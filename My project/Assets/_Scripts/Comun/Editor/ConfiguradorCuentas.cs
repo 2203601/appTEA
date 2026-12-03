@@ -19,6 +19,72 @@ public static class ConfiguradorCuentas
         Aplicar(EscenaRegistro, ConfigurarRegistro);
     }
 
+    [MenuItem("appTEA/Cuentas/Agregar recuperar contraseña")]
+    public static void AgregarRecuperar()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        Aplicar(EscenaIngreso, ConfigurarRecuperar);
+    }
+
+    // Usa el botón "Recuperar contrasena" que ya estaba en la pantalla y agrega los dos pasos
+    static bool ConfigurarRecuperar(Transform canvas)
+    {
+        Transform olvide = Hijo(canvas, "OlvideCon");
+        Transform contrasena = Hijo(canvas, "Contrasena");
+        Transform ingresar = Hijo(canvas, "BotonIngresar");
+        Transform crear = Hijo(canvas, "CrearCuenta");
+        Transform mensaje = Hijo(canvas, "Mensaje");
+        Transform titulo = Hijo(canvas, "Text (Legacy)");
+        InputField email = Hijo(canvas, "Email")?.GetComponent<InputField>();
+        if (olvide == null || contrasena == null || ingresar == null || crear == null || mensaje == null ||
+            titulo == null || email == null) return false;
+
+        foreach (string viejo in new[] { "PasoEmail", "PasoCodigo" })
+        {
+            Transform t = canvas.Find(viejo);
+            if (t != null) Object.DestroyImmediate(t.gameObject);
+        }
+
+        RectTransform pasoEmail = ConfiguradorCompletar.CrearRect("PasoEmail", canvas, Vector2.zero, Vector2.zero);
+        Button enviar = Boton(pasoEmail, "BotonEnviarCodigo", "Enviar código", new Vector2(110, -45), new Vector2(130, 32), email);
+        Button volverEmail = Boton(pasoEmail, "BotonVolver", "Volver", new Vector2(245, -45), new Vector2(110, 32), email);
+
+        RectTransform pasoCodigo = ConfiguradorCompletar.CrearRect("PasoCodigo", canvas, Vector2.zero, Vector2.zero);
+        float ancho = ((RectTransform)email.transform).sizeDelta.x;
+        InputField codigo = ConfiguradorProfesionales.Copia(email, pasoCodigo, "CodigoInput", "Código del correo",
+            new Vector2(174, 30), ancho, InputField.ContentType.IntegerNumber, 10);
+        InputField nueva = ConfiguradorProfesionales.Copia(email, pasoCodigo, "NuevaInput", "Contraseña nueva",
+            new Vector2(174, -10), ancho, InputField.ContentType.Password, 72);
+        InputField repetir = ConfiguradorProfesionales.Copia(email, pasoCodigo, "RepetirInput", "Repetir contraseña",
+            new Vector2(174, -50), ancho, InputField.ContentType.Password, 72);
+        Button cambiar = Boton(pasoCodigo, "BotonCambiar", "Cambiar", new Vector2(110, -100), new Vector2(130, 32), email);
+        Button volverCodigo = Boton(pasoCodigo, "BotonVolver", "Volver", new Vector2(245, -100), new Vector2(110, 32), email);
+
+        // Que quede adelante del personaje y los demás elementos
+        pasoEmail.SetAsLastSibling();
+        pasoCodigo.SetAsLastSibling();
+        mensaje.SetAsLastSibling();
+
+        RecuperarContrasena pantalla = Componente<RecuperarContrasena>(canvas.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "botonOlvide", olvide.GetComponent<Button>());
+        ConfiguradorCompletar.Asignar(pantalla, "titulo", titulo.GetComponent<Text>());
+        ConfiguradorCompletar.Asignar(pantalla, "mensaje", mensaje.GetComponent<Text>());
+        ConfiguradorCompletar.Asignar(pantalla, "email", email);
+        ConfiguradorCompletar.Asignar(pantalla, "contrasena", contrasena.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "botonIngresar", ingresar.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "crearCuenta", crear.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "pasoEmail", pasoEmail.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "botonEnviarCodigo", enviar);
+        ConfiguradorCompletar.Asignar(pantalla, "botonVolverEmail", volverEmail);
+        ConfiguradorCompletar.Asignar(pantalla, "pasoCodigo", pasoCodigo.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "codigo", codigo);
+        ConfiguradorCompletar.Asignar(pantalla, "nueva", nueva);
+        ConfiguradorCompletar.Asignar(pantalla, "repetir", repetir);
+        ConfiguradorCompletar.Asignar(pantalla, "botonCambiar", cambiar);
+        ConfiguradorCompletar.Asignar(pantalla, "botonVolverCodigo", volverCodigo);
+        return true;
+    }
+
     // Para volver a probar el ingreso: la sesión queda guardada en la computadora
     [MenuItem("appTEA/Cuentas/Borrar sesión guardada")]
     public static void BorrarSesion()
