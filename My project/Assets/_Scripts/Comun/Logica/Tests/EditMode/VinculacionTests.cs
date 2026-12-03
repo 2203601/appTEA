@@ -78,4 +78,14 @@ public class VinculacionTests
             ContratoVinculacion.Vencimiento("2026-12-04T12:30:00+00:00", System.TimeZoneInfo.CreateCustomTimeZone("AR", System.TimeSpan.FromHours(-3), "AR", "AR")));
         Assert.AreEqual("Vence en 24 horas.", ContratoVinculacion.Vencimiento("", System.TimeZoneInfo.Utc));
     }
+
+    [Test]
+    public void ElPacienteSeMuestraConApellidoYSePagina()
+    {
+        Assert.AreEqual("Juan Pérez · 7 años",
+            ContratoVinculacion.TextoPaciente(new PerfilBasico { name = "Juan", last_name = "Pérez", age = 7 }));
+        Assert.AreEqual(1, ContratoVinculacion.PaginasDePacientes(0));
+        Assert.AreEqual(1, ContratoVinculacion.PaginasDePacientes(5));
+        Assert.AreEqual(2, ContratoVinculacion.PaginasDePacientes(6));
+    }
 }

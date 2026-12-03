@@ -7,7 +7,7 @@ public class PerfilesTests
     [TestCase(" Ana ", " 8 ", "1234567")]
     public void DatosValidos(string nombre, string edad, string dni)
     {
-        Assert.IsNull(ContratoPerfiles.Validar(nombre, edad, dni));
+        Assert.IsNull(ContratoPerfiles.Validar(nombre, "Pérez", edad, dni));
     }
 
     [TestCase("", "8", "")]
@@ -19,19 +19,34 @@ public class PerfilesTests
     [TestCase("Ana", "8", "1234567a")]
     public void DatosInvalidos(string nombre, string edad, string dni)
     {
-        Assert.IsNotNull(ContratoPerfiles.Validar(nombre, edad, dni));
+        Assert.IsNotNull(ContratoPerfiles.Validar(nombre, "Pérez", edad, dni));
     }
 
     [Test]
     public void SinDniSeGuardaNull()
     {
-        Assert.AreEqual("{\"user_id\":\"u1\",\"name\":\"Ana\",\"age\":8,\"dni\":null}",
-            ContratoPerfiles.CuerpoCrear("u1", " Ana ", 8, " "));
+        Assert.AreEqual("{\"user_id\":\"u1\",\"name\":\"Ana\",\"last_name\":\"Pérez\",\"age\":8,\"dni\":null}",
+            ContratoPerfiles.CuerpoCrear("u1", " Ana ", " Pérez ", 8, " "));
     }
 
     [Test]
     public void LaListaPideSoloLosPerfilesDelAdulto()
     {
         StringAssert.Contains("user_id=eq.u1", ContratoPerfiles.RutaListar("u1"));
+    }
+
+    [Test]
+    public void ElApellidoEsObligatorio()
+    {
+        Assert.IsNotNull(ContratoPerfiles.Validar("Ana", " ", "8", ""));
+        Assert.IsNotNull(ContratoPerfiles.Validar("Ana", new string('a', 41), "8", ""));
+    }
+
+    [Test]
+    public void ElNombreCompleto()
+    {
+        Assert.AreEqual("Ana Pérez", ContratoPerfiles.NombreCompleto(" Ana ", " Pérez "));
+        Assert.AreEqual("Ana", ContratoPerfiles.NombreCompleto("Ana", null));
+        StringAssert.Contains("id=eq.p1", ContratoPerfiles.RutaPerfil("p1"));
     }
 }

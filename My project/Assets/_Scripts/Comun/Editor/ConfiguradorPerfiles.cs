@@ -101,6 +101,53 @@ public static class ConfiguradorPerfiles
         Debug.Log("[Perfiles] Escena Perfiles creada.");
     }
 
+    // Agrega el campo Apellido (obligatorio) al formulario de nuevo perfil de la escena Perfiles ya armada
+    [MenuItem("appTEA/Cuentas/Agregar apellido al perfil")]
+    public static void AgregarApellido()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene(EscenaPerfiles);
+        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>();
+        if (pantalla == null)
+        {
+            Debug.LogError("[Perfiles] La escena Perfiles no tiene PantallaPerfiles.");
+            return;
+        }
+        Transform crear = ConfiguradorCuentas.Hijo(pantalla.transform, "PanelCrear");
+        Transform nombre = crear != null ? ConfiguradorCuentas.Hijo(crear, "Nombre") : null;
+        if (nombre == null) return;
+
+        Transform viejo = crear.Find("Apellido");
+        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+
+        // Un renglón más: se corren los campos y los botones
+        Posicion(crear, "Nombre", 58);
+        InputField apellido = Object.Instantiate(nombre.GetComponent<InputField>(), crear);
+        apellido.name = "Apellido";
+        apellido.transform.SetSiblingIndex(nombre.GetSiblingIndex() + 1);
+        ((RectTransform)apellido.transform).anchoredPosition = new Vector2(((RectTransform)nombre).anchoredPosition.x, 18);
+        apellido.text = "";
+        apellido.characterLimit = ContratoPerfiles.LargoMaximoNombre;
+        if (apellido.placeholder is Text ayuda) ayuda.text = "Apellido";
+        Posicion(crear, "Edad", -22);
+        Posicion(crear, "Dni", -62);
+        Posicion(crear, "BotonGuardar", -104);
+        Posicion(crear, "BotonCancelar", -104);
+
+        ConfiguradorCompletar.Asignar(pantalla, "apellido", apellido);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Perfiles] Campo Apellido agregado.");
+    }
+
+    static void Posicion(Transform padre, string nombre, float y)
+    {
+        Transform t = padre.Find(nombre);
+        if (t == null) return;
+        var rect = (RectTransform)t;
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+    }
+
     static void ConfigurarInicio(Transform canvas)
     {
         // Las tarjetas de juegos van en el menú, no acá. Este objeto además ocultaba BotonArmario.

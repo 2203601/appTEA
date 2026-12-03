@@ -6,6 +6,7 @@ public class Perfil
 {
     public string id;
     public string name;
+    public string last_name;
     public int age;
     public string dni;
 }

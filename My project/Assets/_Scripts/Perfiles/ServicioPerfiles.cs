@@ -15,10 +15,10 @@ public static class ServicioPerfiles
     }
 
     // alTerminar recibe (perfil creado, null) o (null, mensaje de error)
-    public static IEnumerator Crear(string nombre, int edad, string dni, Action<Perfil, string> alTerminar)
+    public static IEnumerator Crear(string nombre, string apellido, int edad, string dni, Action<Perfil, string> alTerminar)
     {
         yield return Pedir("POST", sesion => ContratoPerfiles.RutaCrear,
-            sesion => ContratoPerfiles.CuerpoCrear(sesion.UsuarioId, nombre, edad, dni),
+            sesion => ContratoPerfiles.CuerpoCrear(sesion.UsuarioId, nombre, apellido, edad, dni),
             (perfiles, error) =>
             {
                 if (error == null && perfiles.Length == 1) alTerminar(perfiles[0], null);

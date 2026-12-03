@@ -244,10 +244,12 @@ public static class ConfiguradorProfesionales
         Button irAVincular = ConfiguradorCuentas.Boton(vistaInicio, "BotonIrAVincular", "Vincular paciente", new Vector2(185, -30), new Vector2(240, 36), modelo);
 
         Transform vistaPacientes = ConfiguradorCompletar.CrearRect("PanelPacientes", canvas, cero, new Vector2(10, 10));
-        Text pacientes = ConfiguradorCompletar.CrearTexto("Pacientes", vistaPacientes, "", new Vector2(185, 20), new Vector2(360, 120), 17, fuente);
-        pacientes.alignment = TextAnchor.UpperCenter;
-        pacientes.verticalOverflow = VerticalWrapMode.Overflow;
-        Button volverPacientes = ConfiguradorCuentas.Boton(vistaPacientes, "BotonVolver", "Volver", new Vector2(185, -105), new Vector2(140, 30), modelo);
+        Text pacientes = ConfiguradorCompletar.CrearTexto("Pacientes", vistaPacientes, "", new Vector2(185, 20), new Vector2(360, 60), 17, fuente);
+        for (int i = 0; i < ContratoVinculacion.PacientesPorPagina; i++)
+            ConfiguradorCuentas.Boton(vistaPacientes, "Paciente" + i, "", new Vector2(185, 72 - i * 34), new Vector2(300, 30), modelo);
+        Button anteriorPacientes = ConfiguradorCuentas.Boton(vistaPacientes, "BotonAnterior", "Anterior", new Vector2(115, -108), new Vector2(110, 28), modelo);
+        Button siguientePacientes = ConfiguradorCuentas.Boton(vistaPacientes, "BotonSiguiente", "Siguiente", new Vector2(255, -108), new Vector2(110, 28), modelo);
+        Button volverPacientes = ConfiguradorCuentas.Boton(vistaPacientes, "BotonVolver", "Volver", new Vector2(185, -145), new Vector2(140, 30), modelo);
 
         Transform vistaVincular = ConfiguradorCompletar.CrearRect("PanelVincular", canvas, cero, new Vector2(10, 10));
         ConfiguradorCompletar.CrearTexto("Instruccion", vistaVincular, "Pedile a la familia el código de vinculación e ingresalo acá.",
@@ -266,6 +268,7 @@ public static class ConfiguradorProfesionales
             { "panelEstado", vistaEstado.gameObject }, { "estado", estado }, { "explicacion", explicacion }, { "botonActualizar", actualizar },
             { "panelInicio", vistaInicio.gameObject }, { "datos", datos }, { "botonPacientes", irAPacientes }, { "botonIrAVincular", irAVincular },
             { "panelPacientes", vistaPacientes.gameObject }, { "pacientes", pacientes }, { "botonVolverPacientes", volverPacientes },
+            { "botonAnteriorPacientes", anteriorPacientes }, { "botonSiguientePacientes", siguientePacientes },
             { "panelVincular", vistaVincular.gameObject }, { "codigo", codigo }, { "botonVincular", vincular }, { "botonVolverVincular", volverVincular },
         };
         foreach (var c in campos) ConfiguradorCompletar.Asignar(pantalla, c.Key, c.Value);
