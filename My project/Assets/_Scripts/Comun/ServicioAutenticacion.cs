@@ -96,6 +96,51 @@ public class ServicioAutenticacion : MonoBehaviour
             }));
     }
 
+    // Recuperar la contraseña, paso 1: Supabase manda un correo con un código.
+    // Responde bien aunque el correo no tenga cuenta (así no se puede averiguar quién está registrado).
+    public void PedirRecuperacion(string email, Action<bool, string> alTerminar)
+    {
+        string problema = ContratoAuth.ValidarEmail(email) ?? FaltaConfiguracion();
+        if (problema != null) { alTerminar?.Invoke(false, problema); return; }
+
+        StartCoroutine(Enviar(ContratoAuth.RutaRecuperar, ContratoAuth.CuerpoRecuperar(email), null,
+            (codigo, texto) =>
+            {
+                if (Exito(codigo)) alTerminar?.Invoke(true, "Si el correo tiene una cuenta, te llegó un código. Escribilo abajo.");
+                else alTerminar?.Invoke(false, Error(codigo, texto));
+            }));
+    }
+
+    // Paso 2: con el código se obtiene una sesión solo para cambiar la contraseña; después se cierra
+    // y la persona ingresa con la contraseña nueva. No se guarda en la tablet.
+    public void CambiarContrasena(string email, string codigoCorreo, string nueva, string repetida, Action<bool, string> alTerminar)
+    {
+        string problema = ContratoAuth.ValidarEmail(email) ?? ContratoAuth.ValidarRecuperacion(codigoCorreo, nueva, repetida)
+                          ?? FaltaConfiguracion();
+        if (problema != null) { alTerminar?.Invoke(false, problema); return; }
+        StartCoroutine(CambiarConCodigo(email, codigoCorreo, nueva, alTerminar));
+    }
+
+    IEnumerator CambiarConCodigo(string email, string codigoCorreo, string nueva, Action<bool, string> alTerminar)
+    {
+        int codigo = 0;
+        string texto = "";
+        yield return Enviar(ContratoAuth.RutaVerificar, ContratoAuth.CuerpoVerificarRecuperacion(email, codigoCorreo), null,
+            (c, t) => { codigo = c; texto = t; });
+
+        SesionUsuario temporal = Exito(codigo) ? ContratoAuth.CrearSesion(Leer<RespuestaSesion>(texto), DateTime.UtcNow) : null;
+        if (temporal == null) { alTerminar?.Invoke(false, Error(codigo, texto)); yield break; }
+
+        yield return Enviar(ContratoAuth.RutaUsuario, ContratoAuth.CuerpoNuevaContrasena(nueva), temporal.TokenAcceso,
+            (c, t) => { codigo = c; texto = t; }, "PUT");
+
+        // Gane o pierda, la sesión temporal no se usa más
+        StartCoroutine(Enviar(ContratoAuth.RutaSalida, "{}", temporal.TokenAcceso, null));
+
+        if (Exito(codigo)) alTerminar?.Invoke(true, "Listo, ya podés ingresar con la contraseña nueva.");
+        else alTerminar?.Invoke(false, Error(codigo, texto));
+    }
+
     public void CerrarSesion()
     {
         if (Sesion == null) return;
@@ -144,9 +189,9 @@ public class ServicioAutenticacion : MonoBehaviour
     }
 
     // alResponder recibe el código HTTP (0 si no hubo respuesta) y el cuerpo
-    IEnumerator Enviar(string rutaApi, string cuerpo, string token, Action<int, string> alResponder)
+    IEnumerator Enviar(string rutaApi, string cuerpo, string token, Action<int, string> alResponder, string metodo = "POST")
     {
-        using (var peticion = new UnityWebRequest(config.urlProyecto.Trim().TrimEnd('/') + rutaApi, "POST"))
+        using (var peticion = new UnityWebRequest(config.urlProyecto.Trim().TrimEnd('/') + rutaApi, metodo))
         {
             peticion.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(cuerpo));
             peticion.downloadHandler = new DownloadHandlerBuffer();

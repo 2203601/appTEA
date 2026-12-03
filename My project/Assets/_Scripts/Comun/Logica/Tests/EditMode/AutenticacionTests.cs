@@ -88,4 +88,29 @@ public class AutenticacionTests
         StringAssert.Contains("Esperá", ContratoAuth.MensajeDeError(429, null));
         StringAssert.Contains("No se pudo", ContratoAuth.MensajeDeError(500, new RespuestaError()));
     }
+
+    [TestCase("", "123456", "123456")]
+    [TestCase("12345", "123456", "123456")]
+    [TestCase("12ab56", "123456", "123456")]
+    [TestCase("123456", "12345", "12345")]
+    [TestCase("123456", "123456", "654321")]
+    public void RecuperacionIncompletaNoSeEnvia(string codigo, string nueva, string repetida)
+    {
+        Assert.IsNotNull(ContratoAuth.ValidarRecuperacion(codigo, nueva, repetida));
+    }
+
+    [Test]
+    public void ElCodigoDelCorreoAceptaEspacios()
+    {
+        Assert.IsNull(ContratoAuth.ValidarRecuperacion(" 123 456 ", "nueva1", "nueva1"));
+        StringAssert.Contains("\"token\":\"123456\"", ContratoAuth.CuerpoVerificarRecuperacion("a@b.com", " 123 456 "));
+        StringAssert.Contains("\"type\":\"recovery\"", ContratoAuth.CuerpoVerificarRecuperacion("a@b.com", "123456"));
+    }
+
+    [Test]
+    public void ElCodigoVencidoSeExplica()
+    {
+        StringAssert.Contains("venció", ContratoAuth.MensajeDeError(403, new RespuestaError { error_code = "otp_expired" }));
+        StringAssert.Contains("distinta", ContratoAuth.MensajeDeError(422, new RespuestaError { error_code = "same_password" }));
+    }
 }
