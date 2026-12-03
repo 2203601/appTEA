@@ -48,4 +48,34 @@ public class VinculacionTests
         Assert.AreEqual("luz · 7 años", ContratoVinculacion.TextoPaciente(orden[1].profiles));
         Assert.AreEqual(0, ContratoVinculacion.Ordenar(null).Length);
     }
+
+    [Test]
+    public void LosPedidosDeLaFamilia()
+    {
+        Assert.AreEqual("{\"p_profile\":\"p1\"}", ContratoVinculacion.CuerpoGenerar("p1"));
+        Assert.AreEqual("{\"p_assignment\":\"a1\"}", ContratoVinculacion.CuerpoRevocar("a1"));
+    }
+
+    [Test]
+    public void SoloLosVinculosDelPerfilElegido()
+    {
+        var vinculos = new[]
+        {
+            new VinculoFamilia { assignment_id = "a1", profile_id = "p1", professional_name = " Ana ", license_number = "MP1" },
+            new VinculoFamilia { assignment_id = "a2", profile_id = "p2", professional_name = "Beto", license_number = "MP2" },
+        };
+        var delPerfil = ContratoVinculacion.DelPerfil(vinculos, "p1");
+        Assert.AreEqual(1, delPerfil.Length);
+        Assert.AreEqual("Ana · Matrícula MP1", ContratoVinculacion.TextoVinculo(delPerfil[0]));
+        Assert.AreEqual(0, ContratoVinculacion.DelPerfil(null, "p1").Length);
+        Assert.AreEqual("Profesional · Matrícula -", ContratoVinculacion.TextoVinculo(new VinculoFamilia()));
+    }
+
+    [Test]
+    public void ElVencimientoSeMuestraEnLaHoraLocal()
+    {
+        Assert.AreEqual("Vence el 04/12/2026 09:30.",
+            ContratoVinculacion.Vencimiento("2026-12-04T12:30:00+00:00", System.TimeZoneInfo.CreateCustomTimeZone("AR", System.TimeSpan.FromHours(-3), "AR", "AR")));
+        Assert.AreEqual("Vence en 24 horas.", ContratoVinculacion.Vencimiento("", System.TimeZoneInfo.Utc));
+    }
 }

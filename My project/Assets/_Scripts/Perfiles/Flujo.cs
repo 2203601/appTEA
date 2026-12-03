@@ -7,6 +7,7 @@ public static class Flujo
     public const string EscenaSeguimiento = "Seguimiento";
     public const string EscenaProfesional = "Profesional";
     public const string EscenaAdministrador = "Administrador";
+    public const string EscenaVinculacion = "Vinculacion";
 
     // Con un perfil ya elegido va directo al inicio; si no, primero hay que elegirlo o crearlo
     public static string EscenaTrasIngreso()

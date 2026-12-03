@@ -11,6 +11,7 @@ public class PantallaPerfiles : MonoBehaviour
     [SerializeField] private Button plantilla;          // oculto: se copia uno por perfil
     [SerializeField] private Button botonAgregar;
     [SerializeField] private Button botonVolver;
+    [SerializeField] private Button botonProfesionales;  // vincular profesionales (pide la contraseña del adulto)
 
     [Header("Nuevo perfil")]
     [SerializeField] private GameObject panelCrear;
@@ -43,6 +44,8 @@ public class PantallaPerfiles : MonoBehaviour
         botonGuardar.onClick.AddListener(Guardar);
         botonCancelar.onClick.AddListener(MostrarLista);
         botonCerrarSesion.onClick.AddListener(CerrarSesion);
+        if (botonProfesionales != null)
+            botonProfesionales.onClick.AddListener(() => SceneManager.LoadScene(Flujo.EscenaVinculacion));
         plantilla.gameObject.SetActive(false);
 
         Cargar();
