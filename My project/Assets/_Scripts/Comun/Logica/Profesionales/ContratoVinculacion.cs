@@ -7,6 +7,7 @@ public class PerfilBasico
 {
     public string id;
     public string name;
+    public string last_name;
     public int age;
 }
 
@@ -119,7 +120,7 @@ public static class ContratoVinculacion
         "/rest/v1/professional_specialties?select=specialties(name)&professional_id=eq." + Uri.EscapeDataString(profesionalId);
 
     public static string RutaPacientes(string profesionalId) =>
-        "/rest/v1/professional_assignments?select=id,profiles(id,name,age)&status=eq.active&professional_id=eq." +
+        "/rest/v1/professional_assignments?select=id,profiles(id,name,last_name,age)&status=eq.active&professional_id=eq." +
         Uri.EscapeDataString(profesionalId);
 
     // El código se muestra como A1B2C-3D4E5: se ignoran los guiones y los espacios
@@ -154,11 +155,21 @@ public static class ContratoVinculacion
         (string.IsNullOrEmpty(especialidad) ? "" : especialidad + " · ") + "Matrícula " + matricula;
 
     public static string TextoPaciente(PerfilBasico p) =>
-        p == null ? "-" : (string.IsNullOrEmpty(p.name) ? "-" : p.name) + (p.age > 0 ? " · " + p.age + " años" : "");
+        p == null ? "-" : NombreDe(p) + (p.age > 0 ? " · " + p.age + " años" : "");
+
+    static string NombreDe(PerfilBasico p)
+    {
+        string completo = ContratoPerfiles.NombreCompleto(p.name, p.last_name);
+        return completo.Length == 0 ? "-" : completo;
+    }
+
+    public const int PacientesPorPagina = 5;
+
+    public static int PaginasDePacientes(int total) => total <= 0 ? 1 : (total + PacientesPorPagina - 1) / PacientesPorPagina;
 
     public static Asignacion[] Ordenar(Asignacion[] asignaciones) =>
         (asignaciones ?? new Asignacion[0])
             .Where(a => a != null && a.profiles != null)
-            .OrderBy(a => a.profiles.name ?? "", StringComparer.OrdinalIgnoreCase)
+            .OrderBy(a => ContratoPerfiles.NombreCompleto(a.profiles.name, a.profiles.last_name), StringComparer.OrdinalIgnoreCase)
             .ToArray();
 }

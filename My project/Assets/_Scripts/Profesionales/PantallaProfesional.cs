@@ -26,7 +26,9 @@ public class PantallaProfesional : MonoBehaviour
 
     [Header("Pacientes")]
     [SerializeField] private GameObject panelPacientes;
-    [SerializeField] private Text pacientes;
+    [SerializeField] private Text pacientes;              // aviso cuando no hay pacientes
+    [SerializeField] private Button botonAnteriorPacientes;
+    [SerializeField] private Button botonSiguientePacientes;
     [SerializeField] private Button botonVolverPacientes;
 
     [Header("Vincular paciente")]
@@ -36,6 +38,9 @@ public class PantallaProfesional : MonoBehaviour
     [SerializeField] private Button botonVolverVincular;
 
     Profesional profesional;
+    Button[] filasPacientes;      // Paciente0..4: al tocar uno se abre su seguimiento
+    Asignacion[] asignaciones = new Asignacion[0];
+    int paginaPacientes;
     string nombreProfesional = "";
     bool trabajando;
 
@@ -47,6 +52,15 @@ public class PantallaProfesional : MonoBehaviour
             SceneManager.LoadScene(Flujo.EscenaIngreso);
             return;
         }
+        filasPacientes = System.Array.FindAll(panelPacientes.GetComponentsInChildren<Button>(true), b => b.name.StartsWith("Paciente"));
+        System.Array.Sort(filasPacientes, (a, b) => string.CompareOrdinal(a.name, b.name));
+        for (int i = 0; i < filasPacientes.Length; i++)
+        {
+            int numero = i;
+            filasPacientes[i].onClick.AddListener(() => AbrirPaciente(numero));
+        }
+        botonAnteriorPacientes.onClick.AddListener(() => CambiarPagina(-1));
+        botonSiguientePacientes.onClick.AddListener(() => CambiarPagina(1));
         botonActualizar.onClick.AddListener(() => StartCoroutine(Cargar()));
         botonVincular.onClick.AddListener(() => StartCoroutine(Vincular()));
         botonPacientes.onClick.AddListener(() => { mensaje.text = ""; Mostrar(panelPacientes, "Mis pacientes"); });
@@ -139,7 +153,12 @@ public class PantallaProfesional : MonoBehaviour
         datos.text = ContratoVinculacion.Datos(especialidad, profesional.license_number);
 
         yield return CargarPacientes();
-        Mostrar(panelInicio, ContratoVinculacion.Saludo(nombreProfesional));
+        if (PacienteElegido.VolverAPacientes)
+        {
+            PacienteElegido.VolverAPacientes = false;
+            Mostrar(panelPacientes, "Mis pacientes");
+        }
+        else Mostrar(panelInicio, ContratoVinculacion.Saludo(nombreProfesional));
         if (mensaje.text == "Cargando...") mensaje.text = "";
     }
 
@@ -154,10 +173,41 @@ public class PantallaProfesional : MonoBehaviour
             mensaje.text = ContratoPerfiles.MensajeDeError(codigoHttp);
             yield break;
         }
-        Asignacion[] lista = ContratoVinculacion.Ordenar(PedidoSupabase.LeerLista<ListaDeAsignaciones>(texto).items);
-        pacientes.text = lista.Length == 0
-            ? "Todavía no tenés pacientes vinculados."
-            : string.Join("\n", System.Array.ConvertAll(lista, a => ContratoVinculacion.TextoPaciente(a.profiles)));
+        asignaciones = ContratoVinculacion.Ordenar(PedidoSupabase.LeerLista<ListaDeAsignaciones>(texto).items);
+        paginaPacientes = Mathf.Clamp(paginaPacientes, 0, ContratoVinculacion.PaginasDePacientes(asignaciones.Length) - 1);
+        DibujarPacientes();
+    }
+
+    void DibujarPacientes()
+    {
+        int primera = paginaPacientes * filasPacientes.Length;
+        for (int i = 0; i < filasPacientes.Length; i++)
+        {
+            bool hay = primera + i < asignaciones.Length;
+            filasPacientes[i].gameObject.SetActive(hay);
+            if (hay) filasPacientes[i].GetComponentInChildren<Text>().text = ContratoVinculacion.TextoPaciente(asignaciones[primera + i].profiles);
+        }
+        pacientes.text = asignaciones.Length == 0 ? "Todavía no tenés pacientes vinculados." : "";
+        int paginas = ContratoVinculacion.PaginasDePacientes(asignaciones.Length);
+        botonAnteriorPacientes.gameObject.SetActive(paginas > 1);
+        botonSiguientePacientes.gameObject.SetActive(paginas > 1);
+        botonAnteriorPacientes.interactable = paginaPacientes > 0;
+        botonSiguientePacientes.interactable = paginaPacientes < paginas - 1;
+    }
+
+    void CambiarPagina(int paso)
+    {
+        paginaPacientes = Mathf.Clamp(paginaPacientes + paso, 0, ContratoVinculacion.PaginasDePacientes(asignaciones.Length) - 1);
+        DibujarPacientes();
+    }
+
+    // Abre el panel de seguimiento (historial y evolución) del paciente tocado
+    void AbrirPaciente(int fila)
+    {
+        int posicion = paginaPacientes * filasPacientes.Length + fila;
+        if (posicion >= asignaciones.Length || asignaciones[posicion].profiles == null) return;
+        PacienteElegido.Guardar(ServicioAutenticacion.Instancia.Sesion.UsuarioId, asignaciones[posicion].profiles.id);
+        SceneManager.LoadScene(Flujo.EscenaSeguimiento);
     }
 
     IEnumerator Vincular()

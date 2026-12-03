@@ -16,6 +16,7 @@ public class PantallaPerfiles : MonoBehaviour
     [Header("Nuevo perfil")]
     [SerializeField] private GameObject panelCrear;
     [SerializeField] private InputField nombre;
+    [SerializeField] private InputField apellido;
     [SerializeField] private InputField edad;
     [SerializeField] private InputField dni;
     [SerializeField] private Button botonGuardar;
@@ -104,6 +105,7 @@ public class PantallaPerfiles : MonoBehaviour
         titulo.text = "Nuevo perfil";
         mensaje.text = "";
         nombre.text = edad.text = dni.text = "";
+        if (apellido != null) apellido.text = "";
         panelElegir.SetActive(false);
         panelCrear.SetActive(true);
         botonCancelar.gameObject.SetActive(hayPerfiles);
@@ -112,7 +114,7 @@ public class PantallaPerfiles : MonoBehaviour
 
     void Guardar()
     {
-        string problema = ContratoPerfiles.Validar(nombre.text, edad.text, dni.text);
+        string problema = ContratoPerfiles.Validar(nombre.text, apellido != null ? apellido.text : "", edad.text, dni.text);
         if (problema != null)
         {
             mensaje.text = problema;
@@ -122,7 +124,7 @@ public class PantallaPerfiles : MonoBehaviour
         botonGuardar.interactable = false;
         mensaje.text = "Guardando...";
 
-        StartCoroutine(ServicioPerfiles.Crear(nombre.text, int.Parse(edad.text.Trim()), dni.text, (perfil, error) =>
+        StartCoroutine(ServicioPerfiles.Crear(nombre.text, apellido.text, int.Parse(edad.text.Trim()), dni.text, (perfil, error) =>
         {
             if (error == null)
             {

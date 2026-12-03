@@ -12,14 +12,16 @@ public static class ContratoPerfiles
 
     // Se filtra por el adulto: un profesional vinculado también puede leer perfiles ajenos
     public static string RutaListar(string usuarioId) =>
-        "/rest/v1/profiles?select=id,name,age,dni&user_id=eq." + Uri.EscapeDataString(usuarioId) +
+        "/rest/v1/profiles?select=id,name,last_name,age,dni&user_id=eq." + Uri.EscapeDataString(usuarioId) +
         "&order=created_at.asc";
 
     // Devuelve null si los datos se pueden guardar, o el mensaje para mostrar
-    public static string Validar(string nombre, string edad, string dni)
+    public static string Validar(string nombre, string apellido, string edad, string dni)
     {
         if (string.IsNullOrWhiteSpace(nombre)) return "Escribí el nombre.";
         if (nombre.Trim().Length > LargoMaximoNombre) return "El nombre es muy largo.";
+        if (string.IsNullOrWhiteSpace(apellido)) return "Escribí el apellido.";
+        if (apellido.Trim().Length > LargoMaximoNombre) return "El apellido es muy largo.";
         if (!int.TryParse((edad ?? "").Trim(), out int años) || años < EdadMinima || años > EdadMaxima)
             return "La edad tiene que estar entre " + EdadMinima + " y " + EdadMaxima + ".";
 
@@ -36,14 +38,27 @@ public static class ContratoPerfiles
         return limpio.Length == 0 ? null : limpio;
     }
 
-    public static string CuerpoCrear(string usuarioId, string nombre, int edad, string dni)
+    public static string CuerpoCrear(string usuarioId, string nombre, string apellido, int edad, string dni)
     {
         string numero = NormalizarDni(dni);
         return "{\"user_id\":" + ContratoSubida.Texto(usuarioId) +
                ",\"name\":" + ContratoSubida.Texto(nombre.Trim()) +
+               ",\"last_name\":" + ContratoSubida.Texto(apellido.Trim()) +
                ",\"age\":" + edad +
                ",\"dni\":" + (numero == null ? "null" : ContratoSubida.Texto(numero)) + "}";
     }
+
+    // Nombre y apellido (los perfiles creados antes del apellido muestran solo el nombre)
+    public static string NombreCompleto(string nombre, string apellido)
+    {
+        string n = (nombre ?? "").Trim();
+        string a = (apellido ?? "").Trim();
+        return a.Length == 0 ? n : (n.Length == 0 ? a : n + " " + a);
+    }
+
+    // Un perfil por id: sirve para la familia y para el profesional vinculado (la base decide si lo puede ver)
+    public static string RutaPerfil(string perfilId) =>
+        "/rest/v1/profiles?select=id,name,last_name,age&id=eq." + Uri.EscapeDataString(perfilId);
 
     public static string MensajeDeError(int codigoHttp)
     {

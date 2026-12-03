@@ -39,11 +39,15 @@ public class PantallaSeguimiento : MonoBehaviour
     Guid perfil;
     int pagina;
     bool cargando;
+    bool esProfesional;   // el profesional ve a un paciente vinculado: no se le pide contraseña y vuelve a sus pacientes
 
     void Start()
     {
         var auth = ServicioAutenticacion.Instancia;
-        perfil = auth != null && auth.HaySesion ? PerfilElegido.Obtener(auth.Sesion.UsuarioId) : Guid.Empty;
+        esProfesional = auth != null && auth.HaySesion && TipoDeCuenta.EsProfesional(auth.Sesion.UsuarioId);
+        perfil = auth == null || !auth.HaySesion ? Guid.Empty
+            : esProfesional ? PacienteElegido.Obtener(auth.Sesion.UsuarioId)
+            : PerfilElegido.Obtener(auth.Sesion.UsuarioId);
         if (perfil == Guid.Empty)
         {
             SceneManager.LoadScene(Flujo.EscenaTrasIngreso());
@@ -70,6 +74,13 @@ public class PantallaSeguimiento : MonoBehaviour
         titulo.text = "Seguimiento";
         mensaje.text = "";
         contrasena.text = "";
+        if (esProfesional)
+        {
+            Mostrar(panelHistorial);
+            PonerNombre();
+            Cargar(0);
+            return;
+        }
         Mostrar(panelClave);
     }
 
@@ -83,6 +94,12 @@ public class PantallaSeguimiento : MonoBehaviour
 
     void Salir()
     {
+        if (esProfesional)
+        {
+            PacienteElegido.VolverAPacientes = true;
+            SceneManager.LoadScene(Flujo.EscenaProfesional);
+            return;
+        }
         SceneManager.LoadScene(Flujo.EscenaInicio);
     }
 
@@ -118,11 +135,12 @@ public class PantallaSeguimiento : MonoBehaviour
 
     void PonerNombre()
     {
-        StartCoroutine(ServicioPerfiles.Listar((perfiles, error) =>
+        StartCoroutine(PedidoSupabase.Enviar(ContratoPerfiles.RutaPerfil(perfil.ToString()), null, (codigo, texto) =>
         {
-            if (error != null) return;
-            foreach (Perfil p in perfiles)
-                if (p.id == perfil.ToString()) titulo.text = "Seguimiento de " + p.name;
+            if (this == null || !PedidoSupabase.Exito(codigo)) return;
+            Perfil[] perfiles = PedidoSupabase.LeerLista<ListaDePerfiles>(texto).items;
+            if (perfiles.Length > 0)
+                titulo.text = "Seguimiento de " + ContratoPerfiles.NombreCompleto(perfiles[0].name, perfiles[0].last_name);
         }));
     }
 
