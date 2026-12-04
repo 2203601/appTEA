@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -19,7 +21,8 @@ public class PantallaPerfiles : MonoBehaviour
     [SerializeField] private GameObject panelCrear;
     [SerializeField] private InputField nombre;
     [SerializeField] private InputField apellido;
-    [SerializeField] private InputField edad;
+    [FormerlySerializedAs("edad")]
+    [SerializeField] private SelectorFecha nacimiento;  // día, mes y año en tres listas
     [SerializeField] private InputField dni;
     [SerializeField] private Button botonGuardar;
     [SerializeField] private Button botonEliminar;       // solo al editar; pide un segundo toque para confirmar
@@ -199,7 +202,8 @@ public class PantallaPerfiles : MonoBehaviour
         mensaje.text = "";
         nombre.text = perfil != null ? perfil.name : "";
         if (apellido != null) apellido.text = perfil != null ? perfil.last_name ?? "" : "";
-        edad.text = perfil != null ? perfil.age.ToString() : "";
+        nacimiento.UsarAños(ContratoPerfiles.AñosParaElegir(DateTime.Today, perfil == null));
+        nacimiento.Poner(perfil != null ? ContratoPerfiles.FechaParaMostrar(perfil.birth_date) : "");
         dni.text = perfil != null ? perfil.dni ?? "" : "";
         MostrarPanel(panelCrear);
         botonCerrarSesion.gameObject.SetActive(perfil == null);   // mientras se edita no se cierra sesión
@@ -221,7 +225,8 @@ public class PantallaPerfiles : MonoBehaviour
 
     void Guardar()
     {
-        string problema = ContratoPerfiles.Validar(nombre.text, apellido != null ? apellido.text : "", edad.text, dni.text);
+        string problema = ContratoPerfiles.Validar(nombre.text, apellido != null ? apellido.text : "", nacimiento.Texto, dni.text,
+            DateTime.Today, enEdicion == null);
         if (problema != null)
         {
             mensaje.text = problema;
@@ -231,11 +236,11 @@ public class PantallaPerfiles : MonoBehaviour
         NoEliminar();
         botonGuardar.interactable = false;
         mensaje.text = "Guardando...";
-        int años = int.Parse(edad.text.Trim());
+        DateTime fecha = ContratoPerfiles.LeerFecha(nacimiento.Texto).Value;
 
         if (enEdicion != null)
         {
-            StartCoroutine(ServicioPerfiles.Editar(enEdicion.id, nombre.text, apellido.text, años, dni.text, (perfil, error) =>
+            StartCoroutine(ServicioPerfiles.Editar(enEdicion.id, nombre.text, apellido.text, fecha, dni.text, (perfil, error) =>
             {
                 if (error == null)
                 {
@@ -248,7 +253,7 @@ public class PantallaPerfiles : MonoBehaviour
             return;
         }
 
-        StartCoroutine(ServicioPerfiles.Crear(nombre.text, apellido.text, años, dni.text, (perfil, error) =>
+        StartCoroutine(ServicioPerfiles.Crear(nombre.text, apellido.text, fecha, dni.text, (perfil, error) =>
         {
             if (error == null)
             {

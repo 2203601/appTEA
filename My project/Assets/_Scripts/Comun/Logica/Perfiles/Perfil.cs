@@ -7,7 +7,7 @@ public class Perfil
     public string id;
     public string name;
     public string last_name;
-    public int age;
+    public string birth_date;   // 2018-03-15; la edad se calcula
     public string dni;
 }
 

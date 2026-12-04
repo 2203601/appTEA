@@ -8,7 +8,7 @@ public class PerfilBasico
     public string id;
     public string name;
     public string last_name;
-    public int age;
+    public string birth_date;
 }
 
 [Serializable]
@@ -120,7 +120,7 @@ public static class ContratoVinculacion
         "/rest/v1/professional_specialties?select=specialties(name)&professional_id=eq." + Uri.EscapeDataString(profesionalId);
 
     public static string RutaPacientes(string profesionalId) =>
-        "/rest/v1/professional_assignments?select=id,profiles(id,name,last_name,age)&status=eq.active&professional_id=eq." +
+        "/rest/v1/professional_assignments?select=id,profiles(id,name,last_name,birth_date)&status=eq.active&professional_id=eq." +
         Uri.EscapeDataString(profesionalId);
 
     // El código se muestra como A1B2C-3D4E5: se ignoran los guiones y los espacios
@@ -154,8 +154,14 @@ public static class ContratoVinculacion
     public static string Datos(string especialidad, string matricula) =>
         (string.IsNullOrEmpty(especialidad) ? "" : especialidad + " · ") + "Matrícula " + matricula;
 
-    public static string TextoPaciente(PerfilBasico p) =>
-        p == null ? "-" : NombreDe(p) + (p.age > 0 ? " · " + p.age + " años" : "");
+    public static string TextoPaciente(PerfilBasico p) => TextoPaciente(p, DateTime.Today);
+
+    public static string TextoPaciente(PerfilBasico p, DateTime hoy)
+    {
+        if (p == null) return "-";
+        int años = ContratoPerfiles.EdadDe(p.birth_date, hoy);
+        return NombreDe(p) + (años >= 0 ? " · " + años + (años == 1 ? " año" : " años") : "");
+    }
 
     static string NombreDe(PerfilBasico p)
     {
