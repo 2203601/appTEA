@@ -38,15 +38,26 @@ public static class ContratoPerfiles
         return limpio.Length == 0 ? null : limpio;
     }
 
-    public static string CuerpoCrear(string usuarioId, string nombre, string apellido, int edad, string dni)
+    public static string CuerpoCrear(string usuarioId, string nombre, string apellido, int edad, string dni) =>
+        "{\"user_id\":" + ContratoSubida.Texto(usuarioId) + "," + Datos(nombre, apellido, edad, dni) + "}";
+
+    // Editar no manda user_id: el perfil sigue siendo del mismo adulto
+    public static string CuerpoEditar(string nombre, string apellido, int edad, string dni) =>
+        "{" + Datos(nombre, apellido, edad, dni) + "}";
+
+    static string Datos(string nombre, string apellido, int edad, string dni)
     {
         string numero = NormalizarDni(dni);
-        return "{\"user_id\":" + ContratoSubida.Texto(usuarioId) +
-               ",\"name\":" + ContratoSubida.Texto(nombre.Trim()) +
+        return "\"name\":" + ContratoSubida.Texto(nombre.Trim()) +
                ",\"last_name\":" + ContratoSubida.Texto(apellido.Trim()) +
                ",\"age\":" + edad +
-               ",\"dni\":" + (numero == null ? "null" : ContratoSubida.Texto(numero)) + "}";
+               ",\"dni\":" + (numero == null ? "null" : ContratoSubida.Texto(numero));
     }
+
+    // Editar (PATCH) y eliminar (DELETE) un perfil. La base solo deja hacerlo al adulto dueño del perfil;
+    // al eliminarlo se borran también sus partidas y las vinculaciones con profesionales.
+    public static string RutaModificar(string perfilId) =>
+        "/rest/v1/profiles?id=eq." + Uri.EscapeDataString(perfilId);
 
     // Nombre y apellido (los perfiles creados antes del apellido muestran solo el nombre)
     public static string NombreCompleto(string nombre, string apellido)

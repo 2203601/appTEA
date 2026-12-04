@@ -49,4 +49,19 @@ public class PerfilesTests
         Assert.AreEqual("Ana", ContratoPerfiles.NombreCompleto("Ana", null));
         StringAssert.Contains("id=eq.p1", ContratoPerfiles.RutaPerfil("p1"));
     }
+
+    [Test]
+    public void EditarNoCambiaElDuenoDelPerfil()
+    {
+        Assert.AreEqual("{\"name\":\"Ana\",\"last_name\":\"Pérez\",\"age\":9,\"dni\":\"12345678\"}",
+            ContratoPerfiles.CuerpoEditar(" Ana ", " Pérez ", 9, "12.345.678"));
+    }
+
+    [Test]
+    public void EditarYEliminarApuntanASoloEsePerfil()
+    {
+        Assert.AreEqual("/rest/v1/profiles?id=eq.p1", ContratoPerfiles.RutaModificar("p1"));
+        // Un id raro no puede agregar otros filtros a la ruta
+        StringAssert.DoesNotContain("&", ContratoPerfiles.RutaModificar("p1&user_id=eq.u2"));
+    }
 }
