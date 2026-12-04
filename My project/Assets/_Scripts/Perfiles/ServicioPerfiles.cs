@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
-// Lee y crea los perfiles del adulto que ingresó. Se usa con StartCoroutine.
+// Lee, crea, edita y elimina los perfiles del adulto que ingresó. Se usa con StartCoroutine.
 public static class ServicioPerfiles
 {
     // alTerminar recibe (perfiles, null) o (null, mensaje de error)
@@ -25,6 +25,26 @@ public static class ServicioPerfiles
                 else alTerminar(null, error ?? ContratoPerfiles.MensajeDeError(-1));
             });
     }
+
+    // alTerminar recibe (perfil con los cambios, null) o (null, mensaje de error)
+    public static IEnumerator Editar(string perfilId, string nombre, string apellido, int edad, string dni,
+        Action<Perfil, string> alTerminar)
+    {
+        yield return Pedir("PATCH", sesion => ContratoPerfiles.RutaModificar(perfilId),
+            sesion => ContratoPerfiles.CuerpoEditar(nombre, apellido, edad, dni),
+            (perfiles, error) => alTerminar(Unico(perfiles, error), error ?? Fallo(perfiles)));
+    }
+
+    // alTerminar recibe null si se eliminó, o el mensaje de error
+    public static IEnumerator Eliminar(string perfilId, Action<string> alTerminar)
+    {
+        yield return Pedir("DELETE", sesion => ContratoPerfiles.RutaModificar(perfilId), null,
+            (perfiles, error) => alTerminar(error ?? Fallo(perfiles)));
+    }
+
+    // Si la base no dejó tocar el perfil no da error: devuelve una lista vacía
+    static Perfil Unico(Perfil[] perfiles, string error) => error == null && perfiles.Length == 1 ? perfiles[0] : null;
+    static string Fallo(Perfil[] perfiles) => perfiles.Length == 1 ? null : ContratoPerfiles.MensajeDeError(-1);
 
     static IEnumerator Pedir(string metodo, Func<SesionUsuario, string> rutaDe, Func<SesionUsuario, string> cuerpoDe,
         Action<Perfil[], string> alTerminar)
@@ -47,8 +67,9 @@ public static class ServicioPerfiles
             {
                 peticion.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(cuerpoDe(sesion)));
                 peticion.SetRequestHeader("Content-Type", "application/json");
-                peticion.SetRequestHeader("Prefer", "return=representation");   // devuelve la fila creada
             }
+            // Devuelve las filas creadas, cambiadas o borradas
+            if (metodo != "GET") peticion.SetRequestHeader("Prefer", "return=representation");
             peticion.downloadHandler = new DownloadHandlerBuffer();
             peticion.timeout = 20;
             peticion.SetRequestHeader("apikey", auth.Config.anonKey.Trim());

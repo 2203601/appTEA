@@ -140,6 +140,115 @@ public static class ConfiguradorPerfiles
         Debug.Log("[Perfiles] Campo Apellido agregado.");
     }
 
+    // Agrega "Editar" en la lista de perfiles, "Eliminar" en el formulario y el panel que pide la contraseña;
+    // además lleva "Volver" abajo a la izquierda.
+    // Se puede correr más de una vez.
+    [MenuItem("appTEA/Cuentas/Agregar editar perfiles")]
+    public static void AgregarEditar()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene(EscenaPerfiles);
+        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>();
+        if (pantalla == null)
+        {
+            Debug.LogError("[Perfiles] La escena Perfiles no tiene PantallaPerfiles.");
+            return;
+        }
+        Transform canvas = pantalla.transform;
+        Transform elegir = ConfiguradorCuentas.Hijo(canvas, "PanelElegir");
+        Transform crear = ConfiguradorCuentas.Hijo(canvas, "PanelCrear");
+        Transform campoNombre = crear != null ? ConfiguradorCuentas.Hijo(crear, "Nombre") : null;
+        if (elegir == null || campoNombre == null) return;
+        InputField modelo = campoNombre.GetComponent<InputField>();
+
+        // Lista: Editar y Agregar en una fila que se centra sola cuando alguno se oculta
+        Transform filaElegir = Fila(elegir, new Vector2(185, -112));
+        Button editar = ConfiguradorCuentas.Boton(filaElegir, "BotonEditar", "Editar", Vector2.zero, TamanoBoton, modelo);
+        Button agregar = Mover(elegir, filaElegir, "BotonAgregar");
+        Ordenar(editar, agregar);
+
+        // Volver, abajo a la izquierda de la pantalla
+        Transform volver = elegir.Find("BotonVolver") ?? filaElegir.Find("BotonVolver");
+        if (volver != null)
+        {
+            volver.SetParent(elegir, false);
+            var rect = (RectTransform)volver;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(20, 20);
+            rect.sizeDelta = new Vector2(110, 30);
+            Transform texto = volver.Find("Texto");
+            if (texto != null) ((RectTransform)texto).sizeDelta = rect.sizeDelta;
+        }
+
+        // Formulario: Guardar, Eliminar (solo al editar) y Cancelar
+        Transform filaCrear = Fila(crear, new Vector2(185, -104));
+        Button guardar = Mover(crear, filaCrear, "BotonGuardar");
+        Button eliminar = ConfiguradorCuentas.Boton(filaCrear, "BotonEliminar", "Eliminar", Vector2.zero, TamanoBoton, modelo);
+        Button cancelar = Mover(crear, filaCrear, "BotonCancelar");
+        Ordenar(guardar, eliminar, cancelar);
+        eliminar.gameObject.SetActive(false);
+
+        // Contraseña del adulto antes de editar
+        Transform vieja = canvas.Find("PanelClave");
+        if (vieja != null) Object.DestroyImmediate(vieja.gameObject);
+        RectTransform clave = Panel(canvas, "PanelClave");
+        clave.SetSiblingIndex(crear.GetSiblingIndex() + 1);
+        InputField contrasena = ConfiguradorProfesionales.Copia(modelo, clave, "Contrasena", "Contraseña",
+            new Vector2(185, 20), 220, InputField.ContentType.Password, 72);
+        Transform filaClave = Fila(clave, new Vector2(185, -30));
+        Button entrar = ConfiguradorCuentas.Boton(filaClave, "BotonEntrar", "Entrar", Vector2.zero, TamanoBoton, modelo);
+        Button cancelarClave = ConfiguradorCuentas.Boton(filaClave, "BotonCancelar", "Cancelar", Vector2.zero, TamanoBoton, modelo);
+        clave.gameObject.SetActive(false);
+
+        var campos = new Dictionary<string, Object>
+        {
+            { "botonEditar", editar }, { "botonEliminar", eliminar }, { "panelClave", clave.gameObject },
+            { "contrasena", contrasena }, { "botonEntrar", entrar }, { "botonCancelarClave", cancelarClave },
+        };
+        foreach (var campo in campos) ConfiguradorCompletar.Asignar(pantalla, campo.Key, campo.Value);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Perfiles] Editar y eliminar perfiles agregado.");
+    }
+
+    static readonly Vector2 TamanoBoton = new Vector2(85, 30);
+
+    static Transform Fila(Transform panel, Vector2 posicion)
+    {
+        Transform existente = panel.Find("Botones");
+        if (existente != null) return existente;
+        RectTransform fila = ConfiguradorCompletar.CrearRect("Botones", panel, posicion, new Vector2(280, 30));
+        var disposicion = fila.gameObject.AddComponent<HorizontalLayoutGroup>();
+        disposicion.spacing = 8;
+        disposicion.childAlignment = TextAnchor.MiddleCenter;
+        disposicion.childControlWidth = disposicion.childControlHeight = false;
+        disposicion.childForceExpandWidth = disposicion.childForceExpandHeight = false;
+        return fila;
+    }
+
+    // Pasa un botón que ya existe a la fila (si ya estaba ahí, lo deja) y lo achica al tamaño común
+    static Button Mover(Transform panel, Transform fila, string nombre)
+    {
+        Transform t = panel.Find(nombre) ?? fila.Find(nombre);
+        if (t == null)
+        {
+            Debug.LogError("[Perfiles] No encontré '" + nombre + "' en " + panel.name);
+            return null;
+        }
+        t.SetParent(fila, false);
+        ((RectTransform)t).sizeDelta = TamanoBoton;
+        Transform texto = t.Find("Texto");
+        if (texto != null) ((RectTransform)texto).sizeDelta = TamanoBoton;
+        return t.GetComponent<Button>();
+    }
+
+    static void Ordenar(params Button[] botones)
+    {
+        for (int i = 0; i < botones.Length; i++)
+            if (botones[i] != null) botones[i].transform.SetSiblingIndex(i);
+    }
+
     static void Posicion(Transform padre, string nombre, float y)
     {
         Transform t = padre.Find(nombre);

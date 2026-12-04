@@ -14,4 +14,10 @@ public static class PerfilElegido
         PlayerPrefs.SetString(Clave(usuarioId), perfilId);
         PlayerPrefs.Save();
     }
+
+    public static void Olvidar(string usuarioId)
+    {
+        PlayerPrefs.DeleteKey(Clave(usuarioId));
+        PlayerPrefs.Save();
+    }
 }
