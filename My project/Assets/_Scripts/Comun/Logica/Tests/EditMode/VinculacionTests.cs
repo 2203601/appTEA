@@ -38,14 +38,14 @@ public class VinculacionTests
     [Test]
     public void LosPacientesSeOrdenanPorNombre()
     {
-        Asignacion A(string nombre, int edad) =>
-            new Asignacion { id = nombre, profiles = new PerfilBasico { name = nombre, age = edad } };
+        Asignacion A(string nombre, string nacimiento) =>
+            new Asignacion { id = nombre, profiles = new PerfilBasico { name = nombre, birth_date = nacimiento } };
 
-        var orden = ContratoVinculacion.Ordenar(new[] { A("luz", 7), A("Ana", 0), new Asignacion { id = "x" } });
+        var orden = ContratoVinculacion.Ordenar(new[] { A("luz", "2019-01-10"), A("Ana", null), new Asignacion { id = "x" } });
         Assert.AreEqual(2, orden.Length);
         Assert.AreEqual("Ana", orden[0].profiles.name);
         Assert.AreEqual("Ana", ContratoVinculacion.TextoPaciente(orden[0].profiles));
-        Assert.AreEqual("luz · 7 años", ContratoVinculacion.TextoPaciente(orden[1].profiles));
+        Assert.AreEqual("luz · 7 años", ContratoVinculacion.TextoPaciente(orden[1].profiles, new System.DateTime(2026, 12, 4)));
         Assert.AreEqual(0, ContratoVinculacion.Ordenar(null).Length);
     }
 
@@ -83,7 +83,8 @@ public class VinculacionTests
     public void ElPacienteSeMuestraConApellidoYSePagina()
     {
         Assert.AreEqual("Juan Pérez · 7 años",
-            ContratoVinculacion.TextoPaciente(new PerfilBasico { name = "Juan", last_name = "Pérez", age = 7 }));
+            ContratoVinculacion.TextoPaciente(new PerfilBasico { name = "Juan", last_name = "Pérez", birth_date = "2019-01-10" },
+                new System.DateTime(2026, 12, 4)));
         Assert.AreEqual(1, ContratoVinculacion.PaginasDePacientes(0));
         Assert.AreEqual(1, ContratoVinculacion.PaginasDePacientes(5));
         Assert.AreEqual(2, ContratoVinculacion.PaginasDePacientes(6));

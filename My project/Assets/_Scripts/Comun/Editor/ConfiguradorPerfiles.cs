@@ -76,7 +76,7 @@ public static class ConfiguradorPerfiles
         Button agregar = ConfiguradorCuentas.Boton(elegir, "BotonAgregar", "Agregar", new Vector2(250, -112), new Vector2(110, 30), modelo);
 
         InputField nombre = Campo(modelo, crear, "Nombre", "Nombre", 28, InputField.ContentType.Standard, ContratoPerfiles.LargoMaximoNombre);
-        InputField edad = Campo(modelo, crear, "Edad", "Edad", -12, InputField.ContentType.IntegerNumber, 2);
+        SelectorFecha nacimiento = CrearSelectorFecha(modelo, crear, -12);
         InputField dni = Campo(modelo, crear, "Dni", "DNI (opcional)", -52, InputField.ContentType.IntegerNumber, 8);
         Button guardar = ConfiguradorCuentas.Boton(crear, "BotonGuardar", "Guardar", new Vector2(120, -96), new Vector2(110, 30), modelo);
         Button cancelar = ConfiguradorCuentas.Boton(crear, "BotonCancelar", "Cancelar", new Vector2(250, -96), new Vector2(110, 30), modelo);
@@ -91,7 +91,7 @@ public static class ConfiguradorPerfiles
         {
             { "panelElegir", elegir.gameObject }, { "lista", lista }, { "plantilla", plantilla },
             { "botonAgregar", agregar }, { "botonVolver", volver }, { "panelCrear", crear.gameObject },
-            { "nombre", nombre }, { "edad", edad }, { "dni", dni }, { "botonGuardar", guardar },
+            { "nombre", nombre }, { "nacimiento", nacimiento }, { "dni", dni }, { "botonGuardar", guardar },
             { "botonCancelar", cancelar }, { "titulo", titulo }, { "mensaje", mensaje }, { "botonCerrarSesion", cerrar },
         };
         foreach (var campo in campos) ConfiguradorCompletar.Asignar(pantalla, campo.Key, campo.Value);
@@ -130,6 +130,7 @@ public static class ConfiguradorPerfiles
         apellido.characterLimit = ContratoPerfiles.LargoMaximoNombre;
         if (apellido.placeholder is Text ayuda) ayuda.text = "Apellido";
         Posicion(crear, "Edad", -22);
+        Posicion(crear, "Nacimiento", -22);
         Posicion(crear, "Dni", -62);
         Posicion(crear, "BotonGuardar", -104);
         Posicion(crear, "BotonCancelar", -104);
@@ -210,6 +211,110 @@ public static class ConfiguradorPerfiles
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         Debug.Log("[Perfiles] Editar y eliminar perfiles agregado.");
+    }
+
+    // El campo Edad pasa a ser la fecha de nacimiento, elegida con tres listas (día, mes y año).
+    // Se puede correr más de una vez.
+    [MenuItem("appTEA/Cuentas/Cambiar edad por fecha de nacimiento")]
+    public static void CambiarEdadPorFecha()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene(EscenaPerfiles);
+        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>();
+        if (pantalla == null)
+        {
+            Debug.LogError("[Perfiles] La escena Perfiles no tiene PantallaPerfiles.");
+            return;
+        }
+        Transform crear = ConfiguradorCuentas.Hijo(pantalla.transform, "PanelCrear");
+        Transform viejo = crear != null ? (crear.Find("Edad") ?? crear.Find("Nacimiento")) : null;
+        Transform nombre = crear != null ? crear.Find("Nombre") : null;
+        if (viejo == null || nombre == null)
+        {
+            Debug.LogError("[Perfiles] No encontré los campos Nombre y Edad en PanelCrear.");
+            return;
+        }
+        float y = ((RectTransform)viejo).anchoredPosition.y;
+        int lugar = viejo.GetSiblingIndex();
+        Object.DestroyImmediate(viejo.gameObject);
+
+        SelectorFecha selector = CrearSelectorFecha(nombre.GetComponent<InputField>(), crear, y);
+        selector.transform.SetSiblingIndex(lugar);
+        ConfiguradorCompletar.Asignar(pantalla, "nacimiento", selector);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Perfiles] El campo Edad ahora es la fecha de nacimiento.");
+    }
+
+    static SelectorFecha CrearSelectorFecha(InputField modelo, Transform padre, float y)
+    {
+        Transform viejo = padre.Find("Nacimiento");
+        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+
+        RectTransform caja = ConfiguradorCompletar.CrearRect("Nacimiento", padre, new Vector2(185, y), new Vector2(292, 34.91f));
+        SelectorFecha selector = caja.gameObject.AddComponent<SelectorFecha>();
+        // Anchos 70, 130 y 80, separados por 6: "Septiembre" y los años entran completos
+        // La lista que se abre es más ancha que la cerrada, para que "Septiembre" entre con la barra de desplazamiento
+        ConfiguradorCompletar.Asignar(selector, "dia", Desplegable(modelo, caja, "Dia", -111, 70, 20));
+        ConfiguradorCompletar.Asignar(selector, "mes", Desplegable(modelo, caja, "Mes", -5, 130, 60));
+        ConfiguradorCompletar.Asignar(selector, "anio", Desplegable(modelo, caja, "Anio", 106, 80, 20));
+        return selector;
+    }
+
+    // Lista desplegable con el mismo fondo y la misma letra que los campos de texto
+    static Dropdown Desplegable(InputField modelo, Transform padre, string nombre, float x, float ancho, float extraAbierta)
+    {
+        var recursos = new DefaultControls.Resources
+        {
+            standard = Piel("UISprite"), background = Piel("Background"), inputField = Piel("InputFieldBackground"),
+            knob = Piel("Knob"), checkmark = Piel("Checkmark"), dropdown = Piel("DropdownArrow"), mask = Piel("UIMask"),
+        };
+        GameObject objeto = DefaultControls.CreateDropdown(recursos);
+        objeto.name = nombre;
+        foreach (Transform t in objeto.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = modelo.gameObject.layer;
+        objeto.transform.SetParent(padre, false);
+
+        var rect = (RectTransform)objeto.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(x, 0);
+        rect.sizeDelta = new Vector2(ancho, 34.91f);
+
+        var fondo = objeto.GetComponent<Image>();
+        var fondoModelo = modelo.GetComponent<Image>();
+        fondo.sprite = fondoModelo.sprite;
+        fondo.type = fondoModelo.type;
+        fondo.color = fondoModelo.color;
+
+        Dropdown lista = objeto.GetComponent<Dropdown>();
+        Letra(lista.captionText, modelo.textComponent);
+        Letra(lista.itemText, modelo.textComponent);
+        lista.itemText.color = new Color(0.2f, 0.2f, 0.2f);   // la lista que se abre tiene fondo blanco
+        lista.itemText.fontSize = 18;                          // opciones grandes, fáciles de tocar en la tablet
+        lista.options.Clear();
+
+        // Con esta fuente, en 20 de alto el texto no entra y Unity no lo dibuja: opciones más altas
+        // y el texto se ve aunque el alto sea justo (igual que en los campos de texto)
+        lista.captionText.verticalOverflow = lista.itemText.verticalOverflow = VerticalWrapMode.Overflow;
+        lista.captionText.horizontalOverflow = lista.itemText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        var opcion = (RectTransform)lista.itemText.transform.parent;
+        opcion.gameObject.AddComponent<OpcionDeFecha>();   // avisa al selector aunque se toque la opción ya marcada
+        opcion.sizeDelta = new Vector2(opcion.sizeDelta.x, AltoOpcion);
+        var contenido = (RectTransform)opcion.parent;
+        contenido.sizeDelta = new Vector2(contenido.sizeDelta.x, AltoOpcion);
+        // Cinco opciones a la vez: así la lista entra debajo del campo y no se abre para arriba
+        ((RectTransform)lista.template).sizeDelta = new Vector2(extraAbierta, 5 * AltoOpcion);
+        return lista;
+    }
+
+    const float AltoOpcion = 34;
+
+    static Sprite Piel(string nombre) => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/" + nombre + ".psd");
+
+    static void Letra(Text texto, Text modelo)
+    {
+        texto.font = modelo.font;
+        texto.fontSize = modelo.fontSize;
+        texto.color = modelo.color;
     }
 
     static readonly Vector2 TamanoBoton = new Vector2(85, 30);

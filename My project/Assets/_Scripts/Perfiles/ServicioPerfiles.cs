@@ -15,10 +15,10 @@ public static class ServicioPerfiles
     }
 
     // alTerminar recibe (perfil creado, null) o (null, mensaje de error)
-    public static IEnumerator Crear(string nombre, string apellido, int edad, string dni, Action<Perfil, string> alTerminar)
+    public static IEnumerator Crear(string nombre, string apellido, DateTime nacimiento, string dni, Action<Perfil, string> alTerminar)
     {
         yield return Pedir("POST", sesion => ContratoPerfiles.RutaCrear,
-            sesion => ContratoPerfiles.CuerpoCrear(sesion.UsuarioId, nombre, apellido, edad, dni),
+            sesion => ContratoPerfiles.CuerpoCrear(sesion.UsuarioId, nombre, apellido, nacimiento, dni),
             (perfiles, error) =>
             {
                 if (error == null && perfiles.Length == 1) alTerminar(perfiles[0], null);
@@ -27,11 +27,11 @@ public static class ServicioPerfiles
     }
 
     // alTerminar recibe (perfil con los cambios, null) o (null, mensaje de error)
-    public static IEnumerator Editar(string perfilId, string nombre, string apellido, int edad, string dni,
+    public static IEnumerator Editar(string perfilId, string nombre, string apellido, DateTime nacimiento, string dni,
         Action<Perfil, string> alTerminar)
     {
         yield return Pedir("PATCH", sesion => ContratoPerfiles.RutaModificar(perfilId),
-            sesion => ContratoPerfiles.CuerpoEditar(nombre, apellido, edad, dni),
+            sesion => ContratoPerfiles.CuerpoEditar(nombre, apellido, nacimiento, dni),
             (perfiles, error) => alTerminar(Unico(perfiles, error), error ?? Fallo(perfiles)));
     }
 
