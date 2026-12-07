@@ -9,7 +9,8 @@ public static class PedidoSupabase
 {
     // alResponder recibe el código HTTP (0 si no hubo respuesta, 401 si no hay sesión) y el cuerpo.
     // Si el cuerpo es null es una consulta; si no, un alta que devuelve la fila creada.
-    public static IEnumerator Enviar(string ruta, string cuerpo, Action<int, string> alResponder)
+    // Con metodo "PATCH" cambia filas y devuelve las que cambió.
+    public static IEnumerator Enviar(string ruta, string cuerpo, Action<int, string> alResponder, string metodo = null)
     {
         var auth = ServicioAutenticacion.Instancia;
         yield return auth.PrepararToken();
@@ -21,7 +22,7 @@ public static class PedidoSupabase
         }
 
         string url = auth.Config.urlProyecto.Trim().TrimEnd('/') + ruta;
-        using (var peticion = new UnityWebRequest(url, cuerpo == null ? "GET" : "POST"))
+        using (var peticion = new UnityWebRequest(url, metodo ?? (cuerpo == null ? "GET" : "POST")))
         {
             if (cuerpo != null)
             {

@@ -31,6 +31,10 @@ public class PantallaSeguimiento : MonoBehaviour
     [SerializeField] private Button botonEvolucion;
     [SerializeField] private PanelEvolucion evolucion;
 
+    [Header("Reportes")]
+    [SerializeField] private Button botonReportes;
+    [SerializeField] private PanelReportes reportes;
+
     [Header("Detalle")]
     [SerializeField] private GameObject panelDetalle;
     [SerializeField] private Text detalle;
@@ -69,6 +73,15 @@ public class PantallaSeguimiento : MonoBehaviour
             });
         else
             Debug.LogWarning("[Seguimiento] Falta la vista de evolución: usá el menú appTEA > Seguimiento > Armar panel.");
+        if (botonReportes != null && reportes != null)
+            botonReportes.onClick.AddListener(() =>
+            {
+                mensaje.text = "";
+                Mostrar(reportes.gameObject);
+                reportes.Abrir(perfil, esProfesional, () => Mostrar(panelHistorial));
+            });
+        else
+            Debug.LogWarning("[Seguimiento] Faltan los reportes: usá el menú appTEA > Seguimiento > Agregar reportes.");
         plantilla.gameObject.SetActive(false);
 
         titulo.text = "Seguimiento";
@@ -90,6 +103,7 @@ public class PantallaSeguimiento : MonoBehaviour
         panelHistorial.SetActive(panel == panelHistorial);
         panelDetalle.SetActive(panel == panelDetalle);
         if (evolucion != null) evolucion.gameObject.SetActive(panel == evolucion.gameObject);
+        if (reportes != null) reportes.gameObject.SetActive(panel == reportes.gameObject);
     }
 
     void Salir()

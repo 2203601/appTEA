@@ -20,7 +20,7 @@ public static class ContratoPanel
         return ruta + "&limit=" + cantidad;
     }
 
-    static string Base(string perfilId) =>
+    internal static string Base(string perfilId) =>
         "/rest/v1/game_session_participants" +
         "?select=id,game_sessions!inner(id,game_id,started_at,duration_sec,paused_sec,completed,difficulty,level)," +
         "metrics(correct_answers,wrong_answers,hints_used),game_metrics_detail(metric_key,metric_value)" +

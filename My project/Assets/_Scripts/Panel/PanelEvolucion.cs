@@ -95,7 +95,7 @@ public class PanelEvolucion : MonoBehaviour
         Metrica elegida = Evolucion.Metricas(Juegos[juego])[metrica];
         Escribir(botonMetrica, "Ver: " + elegida.Nombre);
 
-        foreach (Transform barra in grafico) Destroy(barra.gameObject);
+        GraficoDeBarras.Dibujar(grafico, new List<Punto>(), colorBarras);   // borra las barras anteriores
         maximo.text = desde.text = hasta.text = comparacion.text = aviso.text = "";
         cero.enabled = false;
         if (partidas == null) return;
@@ -107,41 +107,15 @@ public class PanelEvolucion : MonoBehaviour
             return;
         }
 
-        double tope = 0;
-        foreach (Punto p in serie) tope = Math.Max(tope, p.Valor);
-
-        // Con pocas partidas las barras no se estiran a lo ancho de todo el gráfico
-        int lugares = Math.Max(serie.Count, 8);
-        for (int i = 0; i < serie.Count; i++)
-        {
-            float altura = Evolucion.Altura(serie[i].Valor, tope);
-            RectTransform barra = Rectangulo("Barra", (i + 0.15f) / lugares, (i + 0.85f) / lugares, altura);
-            barra.gameObject.AddComponent<Image>().color = colorBarras;
-            // Un valor cero deja una marca mínima, para que la partida se vea
-            barra.offsetMax = new Vector2(0, altura > 0f ? 0f : 2f);
-        }
+        double tope = GraficoDeBarras.Dibujar(grafico, serie, colorBarras);
 
         maximo.text = FormatoPanel.Numero(tope);
         cero.enabled = true;
-        desde.text = FechaCorta(serie[0].Fecha);
-        hasta.text = serie.Count > 1 ? FechaCorta(serie[serie.Count - 1].Fecha) : "";
+        desde.text = GraficoDeBarras.FechaCorta(serie[0].Fecha);
+        hasta.text = serie.Count > 1 ? GraficoDeBarras.FechaCorta(serie[serie.Count - 1].Fecha) : "";
         comparacion.text = Evolucion.Comparar(serie, elegida.Unidad) +
             (partidas.Length == MaximoPartidas ? "  (las " + MaximoPartidas + " más recientes)" : "");
     }
-
-    RectTransform Rectangulo(string nombre, float xDesde, float xHasta, float alto)
-    {
-        var objeto = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer));
-        objeto.layer = grafico.gameObject.layer;
-        var rect = (RectTransform)objeto.transform;
-        rect.SetParent(grafico, false);
-        rect.anchorMin = new Vector2(xDesde, 0f);
-        rect.anchorMax = new Vector2(xHasta, alto);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        return rect;
-    }
-
-    static string FechaCorta(string iso) => FormatoPanel.Fecha(iso, TimeZoneInfo.Local).Substring(0, 10);
 
     static void Escribir(Button boton, string texto) => boton.GetComponentInChildren<Text>().text = texto;
 }

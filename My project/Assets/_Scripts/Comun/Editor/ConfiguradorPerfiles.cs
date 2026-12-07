@@ -246,12 +246,16 @@ public static class ConfiguradorPerfiles
         Debug.Log("[Perfiles] El campo Edad ahora es la fecha de nacimiento.");
     }
 
-    static SelectorFecha CrearSelectorFecha(InputField modelo, Transform padre, float y)
+    static SelectorFecha CrearSelectorFecha(InputField modelo, Transform padre, float y) =>
+        CrearSelectorFecha(modelo, padre, "Nacimiento", new Vector2(185, y));
+
+    // Las tres listas (día, mes y año); también las usan los reportes
+    internal static SelectorFecha CrearSelectorFecha(InputField modelo, Transform padre, string nombre, Vector2 posicion)
     {
-        Transform viejo = padre.Find("Nacimiento");
+        Transform viejo = padre.Find(nombre);
         if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
 
-        RectTransform caja = ConfiguradorCompletar.CrearRect("Nacimiento", padre, new Vector2(185, y), new Vector2(292, 34.91f));
+        RectTransform caja = ConfiguradorCompletar.CrearRect(nombre, padre, posicion, new Vector2(292, 34.91f));
         SelectorFecha selector = caja.gameObject.AddComponent<SelectorFecha>();
         // Anchos 70, 130 y 80, separados por 6: "Septiembre" y los años entran completos
         // La lista que se abre es más ancha que la cerrada, para que "Septiembre" entre con la barra de desplazamiento

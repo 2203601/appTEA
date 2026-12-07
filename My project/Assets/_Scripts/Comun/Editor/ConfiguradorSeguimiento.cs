@@ -25,6 +25,7 @@ public static class ConfiguradorSeguimiento
         else CrearEscena();
 
         AgregarEvolucion();
+        ConfiguradorReportes.AgregarEnEscena();
         AgregarBotonEnInicio();
         AgregarABuild(EscenaSeguimiento);
         EditorSceneManager.OpenScene(EscenaSeguimiento);
@@ -214,7 +215,7 @@ public static class ConfiguradorSeguimiento
         ConfiguradorCuentas.Boton(padre, nombre, texto, new Vector2(x, y), new Vector2(ancho, 30), modelo);
 
     // Panel que ocupa toda la pantalla, para que sus hijos usen las mismas posiciones que el canvas
-    static RectTransform Panel(Transform canvas, string nombre)
+    internal static RectTransform Panel(Transform canvas, string nombre)
     {
         RectTransform panel = ConfiguradorCompletar.CrearRect(nombre, canvas, Vector2.zero, Vector2.zero);
         panel.anchorMin = Vector2.zero;
