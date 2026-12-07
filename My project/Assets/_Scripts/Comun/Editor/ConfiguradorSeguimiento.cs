@@ -25,6 +25,7 @@ public static class ConfiguradorSeguimiento
         else CrearEscena();
 
         AgregarEvolucion();
+        ConfiguradorReportes.AgregarEnEscena();
         AgregarBotonEnInicio();
         AgregarABuild(EscenaSeguimiento);
         EditorSceneManager.OpenScene(EscenaSeguimiento);
@@ -199,7 +200,7 @@ public static class ConfiguradorSeguimiento
         var boton = rect.gameObject.AddComponent<Button>();
         boton.targetGraphic = imagen;
         Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
-        ConfiguradorCompletar.CrearTexto("Texto", rect, "Seguimiento", Vector2.zero, new Vector2(250, 56), 28,
+        ConfiguradorCompletar.CrearTexto("Texto", rect, "Reportes", Vector2.zero, new Vector2(250, 56), 28,
             fuente != null ? fuente : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         var navegacion = ConfiguradorCuentas.Componente<NavegacionUI>(canvas.gameObject);
@@ -214,7 +215,7 @@ public static class ConfiguradorSeguimiento
         ConfiguradorCuentas.Boton(padre, nombre, texto, new Vector2(x, y), new Vector2(ancho, 30), modelo);
 
     // Panel que ocupa toda la pantalla, para que sus hijos usen las mismas posiciones que el canvas
-    static RectTransform Panel(Transform canvas, string nombre)
+    internal static RectTransform Panel(Transform canvas, string nombre)
     {
         RectTransform panel = ConfiguradorCompletar.CrearRect(nombre, canvas, Vector2.zero, Vector2.zero);
         panel.anchorMin = Vector2.zero;
