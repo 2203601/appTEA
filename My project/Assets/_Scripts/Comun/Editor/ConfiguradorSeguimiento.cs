@@ -200,7 +200,7 @@ public static class ConfiguradorSeguimiento
         var boton = rect.gameObject.AddComponent<Button>();
         boton.targetGraphic = imagen;
         Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
-        ConfiguradorCompletar.CrearTexto("Texto", rect, "Seguimiento", Vector2.zero, new Vector2(250, 56), 28,
+        ConfiguradorCompletar.CrearTexto("Texto", rect, "Reportes", Vector2.zero, new Vector2(250, 56), 28,
             fuente != null ? fuente : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         var navegacion = ConfiguradorCuentas.Componente<NavegacionUI>(canvas.gameObject);

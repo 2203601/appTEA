@@ -4,7 +4,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Menú appTEA > Seguimiento > Agregar reportes: suma el botón "Reportes" al historial y arma sus vistas.
+// Menú appTEA > Seguimiento > Agregar reportes: suma el botón "Reportes" al historial, arma sus vistas
+// y renombra a "Reportes" el botón de la pantalla de inicio (la familia solo ve reportes).
 // Se puede correr más de una vez sin duplicar.
 public static class ConfiguradorReportes
 {
@@ -14,7 +15,26 @@ public static class ConfiguradorReportes
     public static void Agregar()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        RenombrarEnInicio();
         AgregarEnEscena();
+    }
+
+    static void RenombrarEnInicio()
+    {
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/PantallaInicio.unity");
+        GameObject canvas = GameObject.Find("Canvas");
+        Transform boton = canvas != null ? canvas.transform.Find("BotonSeguimiento") : null;
+        Text texto = boton != null ? boton.GetComponentInChildren<Text>(true) : null;
+        if (texto == null)
+        {
+            Debug.LogError("[Reportes] No encontré el botón de Seguimiento en la pantalla de inicio.");
+            return;
+        }
+        if (texto.text == "Reportes") return;
+        texto.text = "Reportes";
+        EditorUtility.SetDirty(texto);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
     }
 
     internal static void AgregarEnEscena()

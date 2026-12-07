@@ -3,8 +3,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Escena Seguimiento: pide la contraseña del adulto (el niño usa la misma tablet y no tiene que ver
-// los tiempos) y muestra el historial del perfil elegido y el detalle de cada partida.
+// Escena Seguimiento. El profesional ve el historial, la evolución y los reportes de un paciente.
+// La familia solo ve los reportes que le compartieron, después de ingresar la contraseña del adulto
+// (el niño usa la misma tablet).
 public class PantallaSeguimiento : MonoBehaviour
 {
     const int PorPagina = 5;
@@ -84,7 +85,9 @@ public class PantallaSeguimiento : MonoBehaviour
             Debug.LogWarning("[Seguimiento] Faltan los reportes: usá el menú appTEA > Seguimiento > Agregar reportes.");
         plantilla.gameObject.SetActive(false);
 
-        titulo.text = "Seguimiento";
+        titulo.text = Encabezado();
+        Transform aviso = panelClave.transform.Find("Aviso");
+        if (aviso != null) aviso.GetComponent<Text>().text = "Para ver los reportes ingresá tu contraseña.";
         mensaje.text = "";
         contrasena.text = "";
         if (esProfesional)
@@ -141,11 +144,24 @@ public class PantallaSeguimiento : MonoBehaviour
                 mensaje.text = aviso;
                 return;
             }
-            Mostrar(panelHistorial);
             PonerNombre();
-            Cargar(0);
+            AbrirReportesDeLaFamilia();
         });
     }
+
+    // La familia no ve el historial ni la evolución: entra directo a los reportes compartidos
+    void AbrirReportesDeLaFamilia()
+    {
+        if (reportes == null)
+        {
+            mensaje.text = ContratoPerfiles.MensajeDeError(-1);
+            return;
+        }
+        Mostrar(reportes.gameObject);
+        reportes.Abrir(perfil, false, Salir);
+    }
+
+    string Encabezado() => esProfesional ? "Seguimiento" : "Reportes";
 
     void PonerNombre()
     {
@@ -154,7 +170,7 @@ public class PantallaSeguimiento : MonoBehaviour
             if (this == null || !PedidoSupabase.Exito(codigo)) return;
             Perfil[] perfiles = PedidoSupabase.LeerLista<ListaDePerfiles>(texto).items;
             if (perfiles.Length > 0)
-                titulo.text = "Seguimiento de " + ContratoPerfiles.NombreCompleto(perfiles[0].name, perfiles[0].last_name);
+                titulo.text = Encabezado() + " de " + ContratoPerfiles.NombreCompleto(perfiles[0].name, perfiles[0].last_name);
         }));
     }
 
