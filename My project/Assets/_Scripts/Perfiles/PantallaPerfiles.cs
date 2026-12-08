@@ -4,8 +4,8 @@ using UnityEngine.Serialization;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Escena Perfiles: elegir qué niño va a jugar, crear un perfil o cerrar sesión.
-// "Editar" pide la contraseña del adulto y deja cambiar los datos de un perfil o eliminarlo.
+// Escena Perfiles. Según cómo se abra: elegir qué niño va a jugar (ícono de usuario), editar o agregar
+// perfiles, o personalizar los colores del perfil elegido (estas dos, desde el menú del adulto).
 public class PantallaPerfiles : MonoBehaviour
 {
     [Header("Lista")]
@@ -13,9 +13,7 @@ public class PantallaPerfiles : MonoBehaviour
     [SerializeField] private Transform lista;
     [SerializeField] private Button plantilla;          // oculto: se copia uno por perfil
     [SerializeField] private Button botonAgregar;
-    [SerializeField] private Button botonEditar;
     [SerializeField] private Button botonVolver;
-    [SerializeField] private Button botonProfesionales;  // vincular profesionales (pide la contraseña del adulto)
 
     [Header("Nuevo perfil o edición")]
     [SerializeField] private GameObject panelCrear;
@@ -28,25 +26,32 @@ public class PantallaPerfiles : MonoBehaviour
     [SerializeField] private Button botonEliminar;       // solo al editar; pide un segundo toque para confirmar
     [SerializeField] private Button botonCancelar;
 
-    [Header("Contraseña para editar")]
-    [SerializeField] private GameObject panelClave;
-    [SerializeField] private InputField contrasena;
-    [SerializeField] private Button botonEntrar;
-    [SerializeField] private Button botonCancelarClave;
+    [Header("Personalizar")]
+    [SerializeField] private GameObject panelColores;
+    [SerializeField] private Button[] flechasAtras;      // en orden: fondo, intensidad
+    [SerializeField] private Button[] flechasAdelante;
+    [SerializeField] private Text[] opciones;
+    [SerializeField] private Button botonGuardarColores;
+    [SerializeField] private Button botonCancelarColores;
 
     [Header("Común")]
     [SerializeField] private Text titulo;
     [SerializeField] private Text mensaje;
-    [SerializeField] private Button botonCerrarSesion;
+    [SerializeField] private Button botonCerrarSesion;   // solo si todavía no hay perfil elegido
+    [SerializeField] private DinoQueResponde dino;
 
     string usuarioId;
+    Adulto.EntradaAPerfiles entrada;
     Perfil[] perfiles = new Perfil[0];
     bool hayPerfiles;
-    bool editando;          // la lista está en modo "elegí el perfil que querés editar"
-    bool claveOk;           // la contraseña se pide una sola vez por visita a la escena
     Perfil enEdicion;       // null: el formulario crea un perfil nuevo
+    Perfil personalizado;   // perfil al que se le están eligiendo los colores
     bool porEliminar;
     string textoEliminar;
+    readonly int[] colores = new int[2];   // fondo e intensidad que se están eligiendo
+
+    bool Editando => entrada == Adulto.EntradaAPerfiles.Editar;
+    bool SinElegido => PerfilElegido.Obtener(usuarioId) == Guid.Empty;
 
     void Start()
     {
@@ -57,34 +62,41 @@ public class PantallaPerfiles : MonoBehaviour
             return;
         }
         usuarioId = auth.Sesion.UsuarioId;
+        entrada = Adulto.Entrada;
+        Adulto.Entrada = Adulto.EntradaAPerfiles.Elegir;
 
         botonAgregar.onClick.AddListener(() => MostrarFormulario(null));
         botonVolver.onClick.AddListener(Volver);
         botonGuardar.onClick.AddListener(Guardar);
-        botonCancelar.onClick.AddListener(Cancelar);
+        botonCancelar.onClick.AddListener(() => MostrarLista());
         botonCerrarSesion.onClick.AddListener(CerrarSesion);
-        if (botonProfesionales != null)
-            botonProfesionales.onClick.AddListener(() => SceneManager.LoadScene(Flujo.EscenaVinculacion));
-        if (botonEditar != null) botonEditar.onClick.AddListener(Editar);
         if (botonEliminar != null)
         {
             botonEliminar.onClick.AddListener(Eliminar);
             textoEliminar = botonEliminar.GetComponentInChildren<Text>().text;
         }
-        if (botonEntrar != null) botonEntrar.onClick.AddListener(Entrar);
-        if (botonCancelarClave != null) botonCancelarClave.onClick.AddListener(() => MostrarLista());
+        if (panelColores != null)
+        {
+            botonGuardarColores.onClick.AddListener(GuardarColores);
+            botonCancelarColores.onClick.AddListener(VolverAAjustes);
+            for (int i = 0; i < colores.Length; i++)
+            {
+                int cual = i;
+                flechasAtras[i].onClick.AddListener(() => CambiarColor(cual, -1));
+                flechasAdelante[i].onClick.AddListener(() => CambiarColor(cual, 1));
+            }
+        }
         plantilla.gameObject.SetActive(false);
 
-        Cargar(false, "");
+        Cargar("");
     }
 
-    // Vuelve a pedir los perfiles; al terminar muestra la lista común o la de edición
-    void Cargar(bool paraEditar, string aviso)
+    // Vuelve a pedir los perfiles y muestra lo que corresponda
+    void Cargar(string aviso)
     {
         perfiles = new Perfil[0];
-        MostrarLista(paraEditar);
+        MostrarLista();
         botonAgregar.gameObject.SetActive(false);
-        if (botonEditar != null) botonEditar.gameObject.SetActive(false);
         mensaje.text = "Cargando...";
 
         StartCoroutine(ServicioPerfiles.Listar((leidos, error) =>
@@ -96,10 +108,22 @@ public class PantallaPerfiles : MonoBehaviour
             }
 
             perfiles = leidos;
+            foreach (Perfil perfil in perfiles) AparienciaElegida.Recordar(perfil);
+            AplicadorDeApariencia.Refrescar();
             hayPerfiles = perfiles.Length > 0;
+
+            if (entrada == Adulto.EntradaAPerfiles.Personalizar)
+            {
+                MostrarColores();
+                return;
+            }
             if (!hayPerfiles) MostrarFormulario(null);
-            else MostrarLista(paraEditar);
-            mensaje.text = aviso;
+            else
+            {
+                MostrarLista();
+                Decir(Editando ? "¿A quién cambiamos?" : "¡Hola! ¡Qué bueno verte!", true);
+            }
+            mensaje.text = aviso.Length > 0 || !Editando || !hayPerfiles ? aviso : "Tocá un perfil para editarlo.";
         }));
     }
 
@@ -108,12 +132,12 @@ public class PantallaPerfiles : MonoBehaviour
         Button boton = Instantiate(plantilla, lista);
         bool elegido = PerfilElegido.Obtener(usuarioId).ToString() == perfil.id;
         // Al editar se ve el nombre completo
-        boton.GetComponentInChildren<Text>().text = editando
+        boton.GetComponentInChildren<Text>().text = Editando
             ? ContratoPerfiles.NombreCompleto(perfil.name, perfil.last_name)
             : (elegido ? "> " : "") + perfil.name;
         boton.onClick.AddListener(() =>
         {
-            if (editando) MostrarFormulario(perfil);
+            if (Editando) MostrarFormulario(perfil);
             else Elegir(perfil);
         });
         boton.gameObject.SetActive(true);
@@ -129,71 +153,35 @@ public class PantallaPerfiles : MonoBehaviour
     {
         panelElegir.SetActive(panel == panelElegir);
         panelCrear.SetActive(panel == panelCrear);
-        if (panelClave != null) panelClave.SetActive(panel == panelClave);
+        if (panelColores != null) panelColores.SetActive(panel == panelColores);
     }
 
-    void MostrarLista(bool paraEditar = false)
+    void MostrarLista()
     {
-        editando = paraEditar;
-        titulo.text = editando ? "¿Qué perfil querés editar?" : "¿Quién va a jugar?";
+        titulo.text = Editando ? "Perfiles"
+            : entrada == Adulto.EntradaAPerfiles.Personalizar ? "Personalizar" : "¿Quién va a jugar?";
         mensaje.text = "";
         MostrarPanel(panelElegir);
 
-        botonAgregar.gameObject.SetActive(!editando);
-        if (botonEditar != null) botonEditar.gameObject.SetActive(!editando);
-        if (botonProfesionales != null) botonProfesionales.gameObject.SetActive(!editando);
-        botonCerrarSesion.gameObject.SetActive(!editando);
-        // Solo se puede volver sin elegir si ya había un perfil elegido (al editar, Volver sale de la edición)
-        botonVolver.gameObject.SetActive(editando || PerfilElegido.Obtener(usuarioId) != System.Guid.Empty);
+        botonAgregar.gameObject.SetActive(Editando);
+        botonCerrarSesion.gameObject.SetActive(entrada == Adulto.EntradaAPerfiles.Elegir && SinElegido);
+        // Desde el menú del adulto se vuelve a él; al elegir, solo se puede volver si ya había un perfil elegido
+        botonVolver.gameObject.SetActive(entrada != Adulto.EntradaAPerfiles.Elegir || !SinElegido);
 
         // Los botones se rehacen porque muestran distinto texto en cada modo
         foreach (Transform hijo in lista)
             if (hijo != plantilla.transform) Destroy(hijo.gameObject);
-        foreach (Perfil perfil in perfiles) AgregarBoton(perfil);
+        if (entrada != Adulto.EntradaAPerfiles.Personalizar)
+            foreach (Perfil perfil in perfiles) AgregarBoton(perfil);
     }
 
     void Volver()
     {
-        if (editando) MostrarLista(false);
-        else SceneManager.LoadScene(Flujo.EscenaInicio);
+        if (entrada == Adulto.EntradaAPerfiles.Elegir) SceneManager.LoadScene(Flujo.EscenaInicio);
+        else VolverAAjustes();
     }
 
-    void Editar()
-    {
-        if (claveOk || panelClave == null)
-        {
-            MostrarLista(true);
-            return;
-        }
-        titulo.text = "Editar perfiles";
-        contrasena.text = "";
-        MostrarPanel(panelClave);
-        botonCerrarSesion.gameObject.SetActive(false);
-        botonEntrar.interactable = true;
-        mensaje.text = "Escribí tu contraseña para editar los perfiles.";
-    }
-
-    // Se comprueba la contraseña ingresando de nuevo con el correo de la sesión (igual que en Vinculacion)
-    void Entrar()
-    {
-        var auth = ServicioAutenticacion.Instancia;
-        botonEntrar.interactable = false;
-        mensaje.text = "Comprobando...";
-
-        auth.IniciarSesion(auth.Sesion.Email, contrasena.text, (bien, aviso) =>
-        {
-            if (this == null) return;
-            botonEntrar.interactable = true;
-            contrasena.text = "";
-            if (!bien)
-            {
-                mensaje.text = aviso;
-                return;
-            }
-            claveOk = true;
-            MostrarLista(true);
-        });
-    }
+    void VolverAAjustes() => SceneManager.LoadScene(Flujo.EscenaAjustes);
 
     void MostrarFormulario(Perfil perfil)
     {
@@ -206,7 +194,8 @@ public class PantallaPerfiles : MonoBehaviour
         nacimiento.Poner(perfil != null ? ContratoPerfiles.FechaParaMostrar(perfil.birth_date) : "");
         dni.text = perfil != null ? perfil.dni ?? "" : "";
         MostrarPanel(panelCrear);
-        botonCerrarSesion.gameObject.SetActive(perfil == null);   // mientras se edita no se cierra sesión
+        Decir(perfil == null ? "¡Quiero conocerte!" : "Cambiá lo que haga falta.");
+        botonCerrarSesion.gameObject.SetActive(entrada == Adulto.EntradaAPerfiles.Elegir && SinElegido);
         botonCancelar.gameObject.SetActive(hayPerfiles);
         botonGuardar.interactable = true;
         if (botonEliminar != null)
@@ -215,12 +204,6 @@ public class PantallaPerfiles : MonoBehaviour
             botonEliminar.interactable = true;
             NoEliminar();
         }
-    }
-
-    void Cancelar()
-    {
-        if (enEdicion != null) MostrarLista(true);
-        else MostrarLista(false);
     }
 
     void Guardar()
@@ -244,7 +227,7 @@ public class PantallaPerfiles : MonoBehaviour
             {
                 if (error == null)
                 {
-                    Cargar(true, "Cambios guardados.");
+                    Cargar("Cambios guardados.");
                     return;
                 }
                 mensaje.text = error;
@@ -257,11 +240,78 @@ public class PantallaPerfiles : MonoBehaviour
         {
             if (error == null)
             {
-                Elegir(perfil);
+                // El primero (o el creado desde el ícono) queda elegido; desde el menú se sigue en la lista
+                if (Editando) Cargar("Perfil creado.");
+                else Elegir(perfil);
                 return;
             }
             mensaje.text = error;
             botonGuardar.interactable = true;
+        }));
+    }
+
+    // Mientras se elige, la pantalla ya se ve con esos colores
+    void MostrarColores()
+    {
+        string elegido = PerfilElegido.Obtener(usuarioId).ToString();
+        personalizado = Array.Find(perfiles, p => p.id == elegido);
+        if (personalizado == null)
+        {
+            mensaje.text = "Primero elegí quién va a jugar.";
+            return;
+        }
+        AparienciaElegida.Obtener(personalizado.id, out string fondo, out string intensidad);
+        colores[0] = Apariencia.IndiceFondo(fondo);
+        colores[1] = Apariencia.IndiceIntensidad(intensidad);
+        titulo.text = "Colores de " + personalizado.name;
+        mensaje.text = "";
+        botonGuardarColores.interactable = true;
+        MostrarPanel(panelColores);
+        botonCerrarSesion.gameObject.SetActive(false);
+        MostrarOpciones();
+        Decir("Elegí cómo querés que se vea.", true);
+    }
+
+    void CambiarColor(int cual, int paso)
+    {
+        int cantidad = cual == 0 ? Apariencia.Fondos.Length : Apariencia.Intensidades.Length;
+        colores[cual] = Apariencia.Mover(colores[cual], paso, cantidad);
+        mensaje.text = "";
+        MostrarOpciones();
+        Decir(cual == 0 ? Apariencia.FraseFondo(colores[0]) : Apariencia.FraseIntensidad(colores[1]), true);
+    }
+
+    void Decir(string frase, bool festejar = false)
+    {
+        if (dino != null) dino.Decir(frase, festejar);
+    }
+
+    void MostrarOpciones()
+    {
+        opciones[0].text = "Fondo: " + Apariencia.Fondos[colores[0]].Nombre;
+        opciones[1].text = "Intensidad: " + Apariencia.Intensidades[colores[1]].Nombre;
+        AplicadorDeApariencia.Previsualizar(colores[0], colores[1]);
+    }
+
+    void GuardarColores()
+    {
+        Perfil perfil = personalizado;
+        string fondo = Apariencia.Fondos[colores[0]].Id;
+        string intensidad = Apariencia.Intensidades[colores[1]].Id;
+        botonGuardarColores.interactable = botonCancelarColores.interactable = false;
+        mensaje.text = "Guardando...";
+
+        StartCoroutine(ServicioPerfiles.GuardarColores(perfil.id, fondo, intensidad, error =>
+        {
+            botonGuardarColores.interactable = botonCancelarColores.interactable = true;
+            if (error != null)
+            {
+                mensaje.text = error;
+                return;
+            }
+            AparienciaElegida.Guardar(perfil.id, fondo, intensidad);
+            Adulto.Aviso = "Colores guardados.";
+            VolverAAjustes();
         }));
     }
 
@@ -291,7 +341,7 @@ public class PantallaPerfiles : MonoBehaviour
                 return;
             }
             if (PerfilElegido.Obtener(usuarioId).ToString() == id) PerfilElegido.Olvidar(usuarioId);
-            Cargar(true, "Perfil eliminado.");
+            Cargar("Perfil eliminado.");
         }));
     }
 

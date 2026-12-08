@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Escena Vinculacion (cuenta de familia): pide la contraseña del adulto, muestra qué profesionales ven
+// Escena Vinculacion (cuenta de familia): se abre desde el menú del adulto, muestra qué profesionales ven
 // cada perfil, permite quitarles el acceso y genera el código que la familia le pasa al profesional.
 public class PantallaVinculacion : MonoBehaviour
 {
@@ -72,6 +72,11 @@ public class PantallaVinculacion : MonoBehaviour
         contrasena.text = "";
         mensaje.text = "";
         Mostrar(panelClave, "Profesionales");
+        if (Adulto.Verificado)
+        {
+            panelClave.SetActive(false);
+            StartCoroutine(CargarPerfiles());
+        }
     }
 
     void Mostrar(GameObject panel, string textoTitulo)
@@ -82,7 +87,7 @@ public class PantallaVinculacion : MonoBehaviour
         titulo.text = textoTitulo;
     }
 
-    void Salir() => SceneManager.LoadScene(Flujo.EscenaPerfiles);
+    void Salir() => SceneManager.LoadScene(Flujo.EscenaAjustes);
 
     // Se comprueba la contraseña ingresando de nuevo con el correo de la sesión (igual que en Seguimiento)
     void Entrar()

@@ -14,7 +14,7 @@ public static class ContratoPerfiles
 
     // Se filtra por el adulto: un profesional vinculado también puede leer perfiles ajenos
     public static string RutaListar(string usuarioId) =>
-        "/rest/v1/profiles?select=id,name,last_name,birth_date,dni&user_id=eq." + Uri.EscapeDataString(usuarioId) +
+        "/rest/v1/profiles?select=id,name,last_name,birth_date,dni,accessibility_config(color_palette,intensity)&user_id=eq." + Uri.EscapeDataString(usuarioId) +
         "&order=created_at.asc";
 
     // Devuelve null si los datos se pueden guardar, o el mensaje para mostrar.
@@ -67,6 +67,14 @@ public static class ContratoPerfiles
     // al eliminarlo se borran también sus partidas y las vinculaciones con profesionales.
     public static string RutaModificar(string perfilId) =>
         "/rest/v1/profiles?id=eq." + Uri.EscapeDataString(perfilId);
+
+    // El fondo y la intensidad van en accessibility_config (una fila por perfil: si ya está, se actualiza)
+    public const string RutaColores = "/rest/v1/accessibility_config?on_conflict=profile_id";
+
+    public static string CuerpoColores(string perfilId, string fondo, string intensidad) =>
+        "{\"profile_id\":" + ContratoSubida.Texto(perfilId) +
+        ",\"color_palette\":" + ContratoSubida.Texto(fondo) +
+        ",\"intensity\":" + ContratoSubida.Texto(intensidad) + "}";
 
     // Nombre y apellido (los perfiles creados antes del apellido muestran solo el nombre)
     public static string NombreCompleto(string nombre, string apellido)

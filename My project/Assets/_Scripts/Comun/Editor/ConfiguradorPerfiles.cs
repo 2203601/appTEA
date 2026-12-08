@@ -9,13 +9,14 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 
 // Menú appTEA > Cuentas: arma la escena Perfiles (copiando el estilo de IniciarSesion) y conecta
-// la pantalla de inicio: BotonJuegos abre el menú y Usuario abre los perfiles.
+// la pantalla de inicio: BotonJuegos abre el menú, Usuario elige quién juega y el engranaje abre Ajustes.
 public static class ConfiguradorPerfiles
 {
     const string EscenaIngreso = "Assets/_Scenes/IniciarSesion.unity";
     const string EscenaPerfiles = "Assets/_Scenes/Perfiles.unity";
     const string EscenaInicio = "Assets/_Scenes/PantallaInicio.unity";
     const string EscenaMenu = "Assets/_Scenes/Menu.unity";
+    const string EscenaAjustes = "Assets/_Scenes/Ajustes.unity";
 
     [MenuItem("appTEA/Cuentas/Armar perfiles y pantalla de inicio")]
     public static void Armar()
@@ -141,8 +142,7 @@ public static class ConfiguradorPerfiles
         Debug.Log("[Perfiles] Campo Apellido agregado.");
     }
 
-    // Agrega "Editar" en la lista de perfiles, "Eliminar" en el formulario y el panel que pide la contraseña;
-    // además lleva "Volver" abajo a la izquierda.
+    // Agrega "Eliminar" en el formulario y lleva "Agregar" a su fila y "Volver" abajo a la izquierda.
     // Se puede correr más de una vez.
     [MenuItem("appTEA/Cuentas/Agregar editar perfiles")]
     public static void AgregarEditar()
@@ -162,11 +162,8 @@ public static class ConfiguradorPerfiles
         if (elegir == null || campoNombre == null) return;
         InputField modelo = campoNombre.GetComponent<InputField>();
 
-        // Lista: Editar y Agregar en una fila que se centra sola cuando alguno se oculta
         Transform filaElegir = Fila(elegir, new Vector2(185, -112));
-        Button editar = ConfiguradorCuentas.Boton(filaElegir, "BotonEditar", "Editar", Vector2.zero, TamanoBoton, modelo);
-        Button agregar = Mover(elegir, filaElegir, "BotonAgregar");
-        Ordenar(editar, agregar);
+        Mover(elegir, filaElegir, "BotonAgregar");
 
         // Volver, abajo a la izquierda de la pantalla
         Transform volver = elegir.Find("BotonVolver") ?? filaElegir.Find("BotonVolver");
@@ -189,28 +186,236 @@ public static class ConfiguradorPerfiles
         Ordenar(guardar, eliminar, cancelar);
         eliminar.gameObject.SetActive(false);
 
-        // Contraseña del adulto antes de editar
-        Transform vieja = canvas.Find("PanelClave");
-        if (vieja != null) Object.DestroyImmediate(vieja.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "botonEliminar", eliminar);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Perfiles] Eliminar perfiles agregado.");
+    }
+
+    // Arma el menú del adulto (escena Ajustes), el panel de colores y deja cada pantalla con lo suyo:
+    // el engranaje abre Ajustes y se sacan los botones que ahora están ahí. Se puede correr más de una vez.
+    [MenuItem("appTEA/Cuentas/Armar menu del adulto")]
+    public static void ArmarMenuDelAdulto()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if (File.Exists(EscenaAjustes)) Debug.Log("[Ajustes] La escena Ajustes ya existe: no se modifica.");
+        else CrearAjustes();
+        // Viene de copiar IniciarSesion: la recuperación de contraseña no va acá (daba un error al abrir)
+        Modificar(EscenaAjustes, canvas =>
+        {
+            var sobra = canvas.GetComponent<RecuperarContrasena>();
+            if (sobra != null) Object.DestroyImmediate(sobra);
+        });
+
+        OrdenarPerfiles();
+        Modificar(EscenaInicio, canvas =>
+        {
+            Transform reportes = canvas.Find("BotonSeguimiento");
+            if (reportes != null) Object.DestroyImmediate(reportes.gameObject);
+            ConectarEngranaje(canvas);
+        });
+        Modificar(EscenaMenu, ConectarEngranaje);
+        AgregarABuild(EscenaAjustes);
+        EditorSceneManager.OpenScene(EscenaAjustes);
+    }
+
+    static void ConectarEngranaje(Transform canvas)
+    {
+        Image imagen = Buscar<Image>(canvas, "Configuracion");
+        if (imagen == null) return;
+        imagen.raycastTarget = true;
+        Button boton = ConfiguradorCuentas.Componente<Button>(imagen.gameObject);
+        boton.targetGraphic = imagen;
+        Conectar(boton, ConfiguradorCuentas.Componente<NavegacionUI>(canvas.gameObject).IrAAjustes);
+    }
+
+    static void CrearAjustes()
+    {
+        AssetDatabase.CopyAsset(EscenaIngreso, EscenaAjustes);
+        var escena = EditorSceneManager.OpenScene(EscenaAjustes);
+        Transform canvas = GameObject.Find("Canvas").transform;
+
+        Object.DestroyImmediate(canvas.GetComponent<FormularioIngreso>());
+        Object.DestroyImmediate(canvas.GetComponent<NavegacionUI>());
+
+        Transform campoModelo = ConfiguradorCuentas.Hijo(canvas, "Email");
+        Text titulo = ConfiguradorCuentas.Hijo(canvas, "Text (Legacy)").GetComponent<Text>();
+        titulo.name = "Titulo";
+        titulo.text = "Ajustes";
+        var sobran = canvas.Cast<Transform>()
+            .Where(t => t != campoModelo && t != titulo.transform && t.name != "Personaje").ToList();
+        foreach (Transform t in sobran) Object.DestroyImmediate(t.gameObject);
+        InputField modelo = campoModelo.GetComponent<InputField>();
+
         RectTransform clave = Panel(canvas, "PanelClave");
-        clave.SetSiblingIndex(crear.GetSiblingIndex() + 1);
         InputField contrasena = ConfiguradorProfesionales.Copia(modelo, clave, "Contrasena", "Contraseña",
             new Vector2(185, 20), 220, InputField.ContentType.Password, 72);
-        Transform filaClave = Fila(clave, new Vector2(185, -30));
-        Button entrar = ConfiguradorCuentas.Boton(filaClave, "BotonEntrar", "Entrar", Vector2.zero, TamanoBoton, modelo);
-        Button cancelarClave = ConfiguradorCuentas.Boton(filaClave, "BotonCancelar", "Cancelar", Vector2.zero, TamanoBoton, modelo);
-        clave.gameObject.SetActive(false);
+        Button entrar = ConfiguradorCuentas.Boton(clave, "BotonEntrar", "Entrar", new Vector2(185, -30),
+            new Vector2(110, 30), modelo);
 
+        RectTransform menu = Panel(canvas, "PanelMenu");
+        string[] nombres = { "Perfiles", "Personalizar", "Reportes", "Profesionales", "Cerrar sesión" };
+        var botones = new Button[nombres.Length];
+        for (int i = 0; i < nombres.Length; i++)
+            botones[i] = ConfiguradorCuentas.Boton(menu, "Boton" + i, nombres[i], new Vector2(185, 50 - i * 39),
+                new Vector2(220, 33), modelo);
+        menu.gameObject.SetActive(false);
+
+        // Volver, abajo a la izquierda, como en las otras pantallas
+        Button volver = ConfiguradorCuentas.Boton(canvas, "BotonVolver", "Volver", Vector2.zero, new Vector2(110, 30), modelo);
+        var rect = (RectTransform)volver.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+        rect.anchoredPosition = new Vector2(20, 20);
+
+        Text mensaje = ConfiguradorCuentas.Mensaje(canvas, new Vector2(185, -160), new Vector2(380, 36));
+        Object.DestroyImmediate(campoModelo.gameObject);
+
+        PantallaAjustes pantalla = canvas.gameObject.AddComponent<PantallaAjustes>();
         var campos = new Dictionary<string, Object>
         {
-            { "botonEditar", editar }, { "botonEliminar", eliminar }, { "panelClave", clave.gameObject },
-            { "contrasena", contrasena }, { "botonEntrar", entrar }, { "botonCancelarClave", cancelarClave },
+            { "panelClave", clave.gameObject }, { "contrasena", contrasena }, { "botonEntrar", entrar },
+            { "panelMenu", menu.gameObject }, { "botonPerfiles", botones[0] }, { "botonPersonalizar", botones[1] },
+            { "botonReportes", botones[2] }, { "botonProfesionales", botones[3] }, { "botonCerrarSesion", botones[4] },
+            { "botonVolver", volver }, { "titulo", titulo }, { "mensaje", mensaje },
         };
         foreach (var campo in campos) ConfiguradorCompletar.Asignar(pantalla, campo.Key, campo.Value);
 
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
-        Debug.Log("[Perfiles] Editar y eliminar perfiles agregado.");
+        Debug.Log("[Ajustes] Menú del adulto creado.");
+    }
+
+    // Perfiles: se sacan los botones que pasaron a Ajustes y se (re)arma el panel de colores
+    static void OrdenarPerfiles()
+    {
+        var escena = EditorSceneManager.OpenScene(EscenaPerfiles);
+        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>();
+        if (pantalla == null)
+        {
+            Debug.LogError("[Perfiles] La escena Perfiles no tiene PantallaPerfiles.");
+            return;
+        }
+        Transform canvas = pantalla.transform;
+        Transform crear = ConfiguradorCuentas.Hijo(canvas, "PanelCrear");
+        Transform nombre = crear != null ? crear.Find("Nombre") : null;
+        if (nombre == null) return;
+        InputField modelo = nombre.GetComponent<InputField>();
+
+        foreach (string sobra in new[] { "PanelElegir/Botones/BotonEditar", "PanelElegir/Botones/BotonPersonalizar",
+                     "PanelElegir/BotonProfesionales", "PanelCrear/Botones/BotonColores", "PanelClave", "PanelColores" })
+        {
+            Transform t = canvas.Find(sobra);
+            if (t != null) Object.DestroyImmediate(t.gameObject);
+        }
+        var cerrar = canvas.Find("BotonCerrarSesion") as RectTransform;
+        if (cerrar != null) cerrar.anchoredPosition = new Vector2(185, -148);
+
+        RectTransform panel = Panel(canvas, "PanelColores");
+        panel.SetSiblingIndex(crear.GetSiblingIndex() + 1);
+
+        var atras = new Button[2];
+        var adelante = new Button[2];
+        var textos = new Text[2];
+        string[] nombres = { "Fondo", "Intensidad" };
+        var flecha = new Vector2(34, 34);
+        for (int i = 0; i < nombres.Length; i++)
+        {
+            float y = 40 - i * 46;
+            atras[i] = ConfiguradorCuentas.Boton(panel, "Anterior" + nombres[i], "<", new Vector2(48, y), flecha, modelo);
+            adelante[i] = ConfiguradorCuentas.Boton(panel, "Siguiente" + nombres[i], ">", new Vector2(322, y), flecha, modelo);
+            // La opción elegida se muestra en un recuadro como el de los botones
+            Button caja = ConfiguradorCuentas.Boton(panel, "Opcion" + nombres[i], nombres[i], new Vector2(185, y),
+                new Vector2(228, 34), modelo);
+            textos[i] = caja.GetComponentInChildren<Text>();
+            Object.DestroyImmediate(caja);   // queda solo el recuadro con el texto
+        }
+
+        Transform botones = Fila(panel, new Vector2(185, -104));
+        Button guardar = ConfiguradorCuentas.Boton(botones, "BotonGuardar", "Guardar", Vector2.zero, TamanoBoton, modelo);
+        Button cancelar = ConfiguradorCuentas.Boton(botones, "BotonCancelar", "Cancelar", Vector2.zero, TamanoBoton, modelo);
+        panel.gameObject.SetActive(false);
+
+        ConfiguradorCompletar.Asignar(pantalla, "panelColores", panel.gameObject);
+        ConfiguradorCompletar.Asignar(pantalla, "botonGuardarColores", guardar);
+        ConfiguradorCompletar.Asignar(pantalla, "botonCancelarColores", cancelar);
+        Lista(pantalla, "flechasAtras", atras);
+        Lista(pantalla, "flechasAdelante", adelante);
+        Lista(pantalla, "opciones", textos);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Perfiles] Pantalla de perfiles ordenada.");
+    }
+
+    // Le pone voz al dino de Perfiles y de Ajustes: globo para hablar, sonrisa y saltito.
+    // Se puede correr más de una vez.
+    [MenuItem("appTEA/Cuentas/Agregar dino que habla")]
+    public static void AgregarDino()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        DarVoz<PantallaPerfiles>(EscenaPerfiles);
+        DarVoz<PantallaAjustes>(EscenaAjustes);
+    }
+
+    static void DarVoz<T>(string ruta) where T : MonoBehaviour
+    {
+        var escena = EditorSceneManager.OpenScene(ruta);
+        var pantalla = Object.FindFirstObjectByType<T>();
+        Transform personaje = pantalla != null ? pantalla.transform.Find("Personaje") : null;
+        if (personaje == null)
+        {
+            Debug.LogError("[Dino] No encontré la pantalla o el personaje en " + escena.name);
+            return;
+        }
+        Transform canvas = pantalla.transform;
+        Transform viejo = canvas.Find("GloboDino");
+        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+
+        // El globo va arriba del dino, con el piquito apuntando hacia abajo
+        Vector2 dino = ((RectTransform)personaje).anchoredPosition;
+        RectTransform grupo = ConfiguradorCompletar.CrearRect("GloboDino", canvas,
+            new Vector2(dino.x, dino.y + 200), new Vector2(280, 74));
+        grupo.SetSiblingIndex(personaje.GetSiblingIndex() + 1);
+        var color = new Color(0.91f, 0.88f, 0.98f);
+        RectTransform pico = ConfiguradorCompletar.CrearRect("Pico", grupo, new Vector2(0, -37), new Vector2(20, 20));
+        pico.localRotation = Quaternion.Euler(0, 0, 45);
+        ConfiguradorReportes.Pintar(pico, null, color);
+        RectTransform caja = ConfiguradorCompletar.CrearRect("Caja", grupo, Vector2.zero, new Vector2(280, 74));
+        ConfiguradorReportes.Pintar(caja, ConfiguradorReportes.Redondeado(), color);
+
+        Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
+        Text texto = ConfiguradorCompletar.CrearTexto("Texto", caja, "", Vector2.zero, new Vector2(256, 62), 20,
+            fuente != null ? fuente : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        texto.color = new Color(0.16f, 0.16f, 0.28f);
+        texto.alignment = TextAnchor.MiddleCenter;
+        texto.resizeTextForBestFit = true;
+        texto.resizeTextMinSize = 10;
+        texto.resizeTextMaxSize = 20;
+
+        DinoQueResponde responde = ConfiguradorCuentas.Componente<DinoQueResponde>(personaje.gameObject);
+        ConfiguradorCompletar.Asignar(responde, "globo", grupo.gameObject);
+        ConfiguradorCompletar.Asignar(responde, "texto", texto);
+        var sonrisas = new Object[4];
+        for (int i = 0; i < sonrisas.Length; i++)
+            sonrisas[i] = AssetDatabase.LoadAssetAtPath<Sprite>(
+                "Assets/_Sprites/DINO/sonriendo/dino_animacion_sonriendo" + (i + 1) + ".png");
+        if (sonrisas[0] == null) Debug.LogWarning("[Dino] No encontré los dibujos del dino sonriendo.");
+        Lista(responde, "sonriendo", sonrisas);
+        ConfiguradorCompletar.Asignar(pantalla, "dino", responde);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Dino] Listo: " + escena.name);
+    }
+
+    static void Lista(Object destino, string campo, Object[] valores)
+    {
+        var serializado = new SerializedObject(destino);
+        SerializedProperty lista = serializado.FindProperty(campo);
+        lista.arraySize = valores.Length;
+        for (int i = 0; i < valores.Length; i++) lista.GetArrayElementAtIndex(i).objectReferenceValue = valores[i];
+        serializado.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // El campo Edad pasa a ser la fecha de nacimiento, elegida con tres listas (día, mes y año).

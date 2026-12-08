@@ -4,8 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Menú appTEA > Seguimiento > Agregar reportes: suma el botón "Reportes" al historial, arma sus vistas
-// y renombra a "Reportes" el botón de la pantalla de inicio (la familia solo ve reportes).
+// Menú appTEA > Seguimiento > Agregar reportes: suma el botón "Reportes" al historial, arma sus vistas.
 // Se puede correr más de una vez sin duplicar.
 public static class ConfiguradorReportes
 {
@@ -15,26 +14,7 @@ public static class ConfiguradorReportes
     public static void Agregar()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        RenombrarEnInicio();
         AgregarEnEscena();
-    }
-
-    static void RenombrarEnInicio()
-    {
-        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/PantallaInicio.unity");
-        GameObject canvas = GameObject.Find("Canvas");
-        Transform boton = canvas != null ? canvas.transform.Find("BotonSeguimiento") : null;
-        Text texto = boton != null ? boton.GetComponentInChildren<Text>(true) : null;
-        if (texto == null)
-        {
-            Debug.LogError("[Reportes] No encontré el botón de Seguimiento en la pantalla de inicio.");
-            return;
-        }
-        if (texto.text == "Reportes") return;
-        texto.text = "Reportes";
-        EditorUtility.SetDirty(texto);
-        EditorSceneManager.MarkSceneDirty(escena);
-        EditorSceneManager.SaveScene(escena);
     }
 
     internal static void AgregarEnEscena()
@@ -198,7 +178,7 @@ public static class ConfiguradorReportes
         return texto;
     }
 
-    static Sprite Redondeado() => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+    internal static Sprite Redondeado() => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
     // Mete el texto del globo en una zona que se desliza con el dedo, con una barra al costado.
     // La letra queda siempre del mismo tamaño.
@@ -251,7 +231,7 @@ public static class ConfiguradorReportes
         deslizar.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;   // solo si no entra
     }
 
-    static Image Pintar(RectTransform rect, Sprite dibujo, Color color)
+    internal static Image Pintar(RectTransform rect, Sprite dibujo, Color color)
     {
         var imagen = rect.gameObject.AddComponent<Image>();
         imagen.sprite = dibujo;

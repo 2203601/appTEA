@@ -53,6 +53,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Scenes/Vinculacion.unity
     guid: a0959441b829a41e0b40e412a1a950c5
+  - enabled: 1
+    path: Assets/_Scenes/Ajustes.unity
+    guid: c97d1dcc7059f45e5a94e56ce3ec1b4d
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
