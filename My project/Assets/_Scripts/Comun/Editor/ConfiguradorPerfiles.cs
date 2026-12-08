@@ -358,7 +358,7 @@ public static class ConfiguradorPerfiles
         DarVoz<PantallaAjustes>(EscenaAjustes);
     }
 
-    static void DarVoz<T>(string ruta) where T : MonoBehaviour
+    internal static void DarVoz<T>(string ruta) where T : MonoBehaviour
     {
         var escena = EditorSceneManager.OpenScene(ruta);
         var pantalla = Object.FindFirstObjectByType<T>();
@@ -409,7 +409,7 @@ public static class ConfiguradorPerfiles
         Debug.Log("[Dino] Listo: " + escena.name);
     }
 
-    static void Lista(Object destino, string campo, Object[] valores)
+    internal static void Lista(Object destino, string campo, Object[] valores)
     {
         var serializado = new SerializedObject(destino);
         SerializedProperty lista = serializado.FindProperty(campo);

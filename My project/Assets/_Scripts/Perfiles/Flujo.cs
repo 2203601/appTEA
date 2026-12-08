@@ -9,6 +9,8 @@ public static class Flujo
     public const string EscenaAdministrador = "Administrador";
     public const string EscenaVinculacion = "Vinculacion";
     public const string EscenaAjustes = "Ajustes";
+    public const string EscenaArmario = "Armario";
+    public const string EscenaTienda = "Tienda";
 
     // Con un perfil ya elegido va directo al inicio; si no, primero hay que elegirlo o crearlo
     public static string EscenaTrasIngreso()

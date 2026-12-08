@@ -1,0 +1,222 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Menú appTEA > Dino > Armar armario: arma las escenas Armario y Tienda (cada una con su fondo), conecta
+// el botón del armario de la pantalla de inicio, agrega el de la tienda y prepara los dibujos.
+// Se puede correr más de una vez (rehace las dos escenas).
+public static class ConfiguradorArmario
+{
+    const string EscenaModelo = "Assets/_Scenes/IniciarSesion.unity";
+    const string EscenaArmario = "Assets/_Scenes/Armario.unity";
+    const string EscenaTienda = "Assets/_Scenes/Tienda.unity";
+    const string EscenaInicio = "Assets/_Scenes/PantallaInicio.unity";
+    const string FondoTienda = "Assets/_Sprites/MEMOCARD/fondomemocard.png";
+    const string IconoTienda = "Assets/_Sprites/BOTONES/botones_tienda.png";
+    const int Casillas = 9;
+
+    [MenuItem("appTEA/Dino/Armar armario")]
+    public static void Armar()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        PrepararDibujos();
+        Preparar(IconoTienda);
+        CrearEscena(EscenaArmario, false);
+        CrearEscena(EscenaTienda, true);
+        ConectarBotones();
+        AgregarABuild(EscenaArmario);
+        AgregarABuild(EscenaTienda);
+        EditorSceneManager.OpenScene(EscenaArmario);
+    }
+
+    // Dibujos de píxeles: sin suavizado ni compresión, para que no se vean borrosos
+    static void PrepararDibujos()
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Dino" }))
+            Preparar(AssetDatabase.GUIDToAssetPath(guid));
+    }
+
+    static void Preparar(string ruta)
+    {
+        var importador = AssetImporter.GetAtPath(ruta) as TextureImporter;
+        if (importador == null) return;
+        importador.textureType = TextureImporterType.Sprite;
+        importador.spriteImportMode = SpriteImportMode.Single;
+        importador.filterMode = FilterMode.Point;
+        importador.mipmapEnabled = false;
+        importador.textureCompression = TextureImporterCompression.Uncompressed;
+        importador.alphaIsTransparency = true;
+        importador.SaveAndReimport();
+    }
+
+    static void CrearEscena(string ruta, bool esTienda)
+    {
+        if (System.IO.File.Exists(ruta)) AssetDatabase.DeleteAsset(ruta);
+        AssetDatabase.CopyAsset(EscenaModelo, ruta);
+        var escena = EditorSceneManager.OpenScene(ruta);
+        Transform canvas = GameObject.Find("Canvas").transform;
+
+        // Todo lo propio del ingreso se saca; quedan el fondo, el personaje y el título
+        Object.DestroyImmediate(canvas.GetComponent<FormularioIngreso>());
+        Object.DestroyImmediate(canvas.GetComponent<NavegacionUI>());
+        var recuperar = canvas.GetComponent<RecuperarContrasena>();
+        if (recuperar != null) Object.DestroyImmediate(recuperar);
+
+        Transform campoModelo = ConfiguradorCuentas.Hijo(canvas, "Email");
+        if (esTienda)
+        {
+            GameObject fondo = GameObject.Find("Fondo");
+            Sprite dibujo = AssetDatabase.LoadAssetAtPath<Sprite>(FondoTienda);
+            if (fondo != null && dibujo != null)
+            {
+                if (fondo.TryGetComponent(out Image imagenFondo)) imagenFondo.sprite = dibujo;
+                else if (fondo.TryGetComponent(out SpriteRenderer render)) render.sprite = dibujo;
+            }
+        }
+
+        Text titulo = ConfiguradorCuentas.Hijo(canvas, "Text (Legacy)").GetComponent<Text>();
+        titulo.name = "Titulo";
+        titulo.text = esTienda ? "Tienda" : "Mi armario";
+        titulo.rectTransform.anchoredPosition = new Vector2(185, 166);
+        titulo.rectTransform.sizeDelta = new Vector2(360, 46);
+        var sobran = canvas.Cast<Transform>()
+            .Where(t => t != campoModelo && t != titulo.transform && t.name != "Personaje" && t.name != "Fondo").ToList();
+        foreach (Transform t in sobran) Object.DestroyImmediate(t.gameObject);
+        InputField modelo = campoModelo.GetComponent<InputField>();
+
+        // Pestañas por parte del cuerpo (y colores, que están solo en el armario)
+        string[] nombres = esTienda ? new[] { "Cabeza", "Ojos", "Cuerpo" } : new[] { "Cabeza", "Ojos", "Cuerpo", "Colores" };
+        var pestañas = new Button[nombres.Length];
+        float paso = esTienda ? 105 : 86;
+        for (int i = 0; i < nombres.Length; i++)
+        {
+            var posicion = new Vector2(185 + (i - (nombres.Length - 1) / 2f) * paso, 120);
+            pestañas[i] = ConfiguradorCuentas.Boton(canvas, "Pestana" + nombres[i], nombres[i], posicion,
+                new Vector2(paso - 6, 34), modelo);
+        }
+
+        // Estrellas que tiene, en la tienda
+        Text saldo = null;
+        if (esTienda)
+        {
+            var estrella = ConfiguradorCompletar.CrearRect("Estrella", canvas, new Vector2(110, 79), new Vector2(34, 34))
+                .gameObject.AddComponent<Image>();
+            estrella.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Dino/estrella.png");
+            estrella.preserveAspect = true;
+            Button cajaSaldo = ConfiguradorCuentas.Boton(canvas, "Saldo", "...", new Vector2(215, 79), new Vector2(160, 32), modelo);
+            saldo = cajaSaldo.GetComponentInChildren<Text>();
+            Object.DestroyImmediate(cajaSaldo);
+        }
+
+        // Tres filas de tres accesorios
+        var casillas = new Button[Casillas];
+        for (int i = 0; i < Casillas; i++)
+        {
+            var posicion = new Vector2(80 + (i % 3) * 105, 23 - (i / 3) * 72);
+            Button casilla = ConfiguradorCuentas.Boton(canvas, "Casilla" + i, "", posicion, new Vector2(100, 68), modelo);
+            Object.DestroyImmediate(casilla.transform.Find("Texto").gameObject);
+            var imagen = casilla.GetComponent<Image>();
+            imagen.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            imagen.type = Image.Type.Sliced;
+            imagen.color = new Color(0.96f, 0.94f, 1f);
+
+            var icono = ConfiguradorCompletar.CrearRect("Icono", casilla.transform, new Vector2(0, 8), new Vector2(84, 42))
+                .gameObject.AddComponent<Image>();
+            icono.preserveAspect = true;
+            icono.raycastTarget = false;
+            Text precio = ConfiguradorCompletar.CrearTexto("Precio", casilla.transform, "", new Vector2(0, -23),
+                new Vector2(96, 20), 14, Fuente());
+            precio.color = new Color(0.16f, 0.16f, 0.28f);
+            casillas[i] = casilla;
+        }
+
+        Button comprar = ConfiguradorCuentas.Boton(canvas, "BotonComprar", "Comprar", new Vector2(150, -190), new Vector2(140, 34), modelo);
+        comprar.gameObject.SetActive(false);
+
+        Button otra = ConfiguradorCuentas.Boton(canvas, "BotonOtra", esTienda ? "Mi armario" : "Ir a la tienda",
+            Vector2.zero, new Vector2(120, 30), modelo);
+        var esquina = (RectTransform)otra.transform;
+        esquina.anchorMin = esquina.anchorMax = esquina.pivot = new Vector2(1, 0);
+        esquina.anchoredPosition = new Vector2(-20, 20);
+
+        Button volver = ConfiguradorCuentas.Boton(canvas, "BotonVolver", "Volver", Vector2.zero, new Vector2(110, 30), modelo);
+        var rect = (RectTransform)volver.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+        rect.anchoredPosition = new Vector2(20, 20);
+        Object.DestroyImmediate(campoModelo.gameObject);
+
+        PantallaArmario pantalla = canvas.gameObject.AddComponent<PantallaArmario>();
+        var campos = new Dictionary<string, Object>
+        {
+            { "botonComprar", comprar }, { "botonVolver", volver }, { "botonOtra", otra },
+            { "pestañaCabeza", pestañas[0] }, { "pestañaOjos", pestañas[1] }, { "pestañaCuerpo", pestañas[2] },
+        };
+        if (esTienda) campos.Add("saldo", saldo);
+        else campos.Add("pestañaColores", pestañas[3]);
+        foreach (var campo in campos) ConfiguradorCompletar.Asignar(pantalla, campo.Key, campo.Value);
+        ConfiguradorPerfiles.Lista(pantalla, "casillas", casillas);
+        var datos = new SerializedObject(pantalla);
+        datos.FindProperty("esTienda").boolValue = esTienda;
+        datos.ApplyModifiedProperties();
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        // El globo para que hable (lo mismo que en Perfiles y Ajustes)
+        ConfiguradorPerfiles.DarVoz<PantallaArmario>(ruta);
+        Debug.Log("[Armario] Escena creada: " + ruta);
+    }
+
+    static void ConectarBotones()
+    {
+        var escena = EditorSceneManager.OpenScene(EscenaInicio);
+        GameObject canvas = GameObject.Find("Canvas");
+        Button armario = canvas.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == "BotonArmario");
+        if (armario == null)
+        {
+            Debug.LogError("[Armario] No encontré BotonArmario en la pantalla de inicio.");
+            return;
+        }
+        armario.gameObject.SetActive(true);
+        var navegacion = ConfiguradorCuentas.Componente<NavegacionUI>(canvas);
+        Conectar(armario, navegacion.IrAArmario);
+
+        // El de la tienda va arriba del armario, igual pero con una bolsa
+        Transform viejo = armario.transform.parent.Find("BotonTienda");
+        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+        Button tienda = Object.Instantiate(armario, armario.transform.parent);
+        tienda.name = "BotonTienda";
+        var rect = (RectTransform)tienda.transform;
+        rect.anchoredPosition += new Vector2(0, rect.sizeDelta.y + 15);
+        tienda.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconoTienda);
+        Conectar(tienda, navegacion.IrATienda);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+    }
+
+    static void Conectar(Button boton, UnityEngine.Events.UnityAction accion)
+    {
+        for (int i = boton.onClick.GetPersistentEventCount() - 1; i >= 0; i--)
+            UnityEventTools.RemovePersistentListener(boton.onClick, i);
+        UnityEventTools.AddVoidPersistentListener(boton.onClick, accion);
+        EditorUtility.SetDirty(boton);
+    }
+
+    static Font Fuente()
+    {
+        Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
+        return fuente != null ? fuente : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+    }
+
+    static void AgregarABuild(string ruta)
+    {
+        var escenas = EditorBuildSettings.scenes.ToList();
+        if (escenas.Any(e => e.path == ruta)) return;
+        escenas.Add(new EditorBuildSettingsScene(ruta, true));
+        EditorBuildSettings.scenes = escenas.ToArray();
+    }
+}

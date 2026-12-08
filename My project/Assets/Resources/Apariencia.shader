@@ -1,5 +1,5 @@
-// Dibujo de interfaz o sprite con los colores del perfil: tiñe el fondo
-// y ajusta la intensidad. Las cuentas se hacen en los mismos valores que las imágenes (gamma).
+// Dibujo de interfaz o sprite con los colores del perfil: tiñe el fondo,
+// cambia el color del dino y ajusta la intensidad. Las cuentas se hacen en los mismos valores que las imágenes (gamma).
 Shader "appTEA/Apariencia"
 {
     Properties
@@ -10,6 +10,9 @@ Shader "appTEA/Apariencia"
         _Oscuro ("Oscuro", Vector) = (0,0,0,1)
         _Medio ("Medio", Vector) = (0.5,0.5,0.5,1)
         _Claro ("Claro", Vector) = (1,1,1,1)
+        _TonoDino ("Tono del dino", Float) = -1
+        _SatDino ("Saturacion del dino", Float) = 1
+        _LuzDino ("Luz del dino", Float) = 1
         _Saturacion ("Saturacion", Float) = 1
         _Contraste ("Contraste", Float) = 1
         _Brillo ("Brillo", Float) = 1
@@ -61,7 +64,7 @@ Shader "appTEA/Apariencia"
             sampler2D _MainTex;
             float4 _MainTex_ST, _Color, _TextureSampleAdd, _ClipRect;
             float4 _Oscuro, _Medio, _Claro;
-            float _Mezcla, _Saturacion, _Contraste, _Brillo, _Tinte;
+            float _Mezcla, _TonoDino, _SatDino, _LuzDino, _Saturacion, _Contraste, _Brillo, _Tinte;
             int _UIVertexColorAlwaysGammaSpace;
 
             salida vert(entrada v)
@@ -73,6 +76,34 @@ Shader "appTEA/Apariencia"
                 if (_UIVertexColorAlwaysGammaSpace && !IsGammaSpace()) v.color.rgb = UIGammaToLinear(v.color.rgb);
                 o.color = v.color * _Color;
                 return o;
+            }
+
+            float Canal(float p, float q, float t)
+            {
+                t = frac(t);
+                if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+                if (t < 0.5) return q;
+                if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+                return p;
+            }
+
+            // Cambia solo los azules del cuerpo y la melena; el contorno, los ojos y la panza quedan igual
+            float3 ColorDino(float3 c)
+            {
+                float mayor = max(c.r, max(c.g, c.b));
+                float menor = min(c.r, min(c.g, c.b));
+                float d = mayor - menor;
+                float l = (mayor + menor) * 0.5;
+                if (d < 0.001 || l <= 0.17) return c;
+                float h = mayor == c.r ? (c.g - c.b) / d : (mayor == c.g ? 2.0 + (c.b - c.r) / d : 4.0 + (c.r - c.g) / d);
+                h = frac(h / 6.0);
+                if (h < 0.48 || h > 0.70) return c;
+                float s = d / max(0.001, 1.0 - abs(2.0 * l - 1.0));
+                s = saturate(s * _SatDino);
+                l = saturate(l * _LuzDino);
+                float q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+                float p = 2.0 * l - q;
+                return float3(Canal(p, q, _TonoDino + 1.0 / 3.0), Canal(p, q, _TonoDino), Canal(p, q, _TonoDino - 1.0 / 3.0));
             }
 
             fixed4 frag(salida i) : SV_Target
@@ -88,6 +119,8 @@ Shader "appTEA/Apariencia"
                                                : lerp(_Medio.rgb, _Claro.rgb, gris * 2.0 - 1.0);
                     c = lerp(c, tono, _Mezcla);
                 }
+
+                if (_TonoDino >= 0) c = ColorDino(c);
 
                 c = lerp(dot(c, float3(0.299, 0.587, 0.114)).xxx, c, _Saturacion);
                 c = (c - 0.6) * _Contraste + 0.6;

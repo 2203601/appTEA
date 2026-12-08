@@ -9,6 +9,8 @@ public class Perfil
     public string last_name;
     public string birth_date;   // 2018-03-15; la edad se calcula
     public string dni;
+    public string pet_appearance;                   // accesorios que tiene puestos el dino
+    public string pet_items;                        // accesorios comprados
     public ConfigColores accessibility_config;      // fondo e intensidad
 }
 

@@ -108,7 +108,11 @@ public class PantallaPerfiles : MonoBehaviour
             }
 
             perfiles = leidos;
-            foreach (Perfil perfil in perfiles) AparienciaElegida.Recordar(perfil);
+            foreach (Perfil perfil in perfiles)
+            {
+                AparienciaElegida.Recordar(perfil);
+                VestidorDelDino.Guardar(perfil.id, perfil.pet_appearance);
+            }
             AplicadorDeApariencia.Refrescar();
             hayPerfiles = perfiles.Length > 0;
 

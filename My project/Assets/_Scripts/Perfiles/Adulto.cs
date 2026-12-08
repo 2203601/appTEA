@@ -21,7 +21,8 @@ public static class Adulto
 
     static void AlCargar(Scene escena, LoadSceneMode modo)
     {
-        if (escena.name == Flujo.EscenaInicio || escena.name == Flujo.EscenaIngreso || escena.name == "Menu") Olvidar();
+        if (escena.name == Flujo.EscenaInicio || escena.name == Flujo.EscenaIngreso || escena.name == "Menu" || escena.name == Flujo.EscenaArmario ||
+            escena.name == Flujo.EscenaTienda) Olvidar();
     }
 
     static void Olvidar()
