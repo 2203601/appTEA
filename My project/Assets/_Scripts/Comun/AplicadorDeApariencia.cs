@@ -4,15 +4,16 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Pinta cada pantalla con los colores del perfil elegido, sin tocar las escenas ni las imágenes:
-// cambia el material de los fondos y, si hay intensidad, del resto de los dibujos.
+// cambia el material de los fondos y los botones y, si hay intensidad, del resto de los dibujos.
 public class AplicadorDeApariencia : MonoBehaviour
 {
     const float MezclaDelFondo = 0.55f;   // cuánto tiñe el color elegido: deja ver el dibujo original
+    const float MezclaDelBoton = 0.8f;    // los botones tiñen más, para que se distingan del fondo
     const float Intervalo = 0.2f;   // para alcanzar lo que se crea después (cartas, piezas, listas)
 
     static AplicadorDeApariencia instancia;
 
-    Material fondo, resto;
+    Material fondo, boton, resto;
     bool usarFondo, usarResto;
     bool hayPrevia;
     int previaFondo, previaIntensidad;
@@ -29,6 +30,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         DontDestroyOnLoad(objeto);
         instancia = objeto.AddComponent<AplicadorDeApariencia>();
         instancia.fondo = new Material(shader);
+        instancia.boton = new Material(shader);
         instancia.resto = new Material(shader);
         SceneManager.sceneLoaded += instancia.AlCargar;
         instancia.Actualizar();
@@ -106,20 +108,24 @@ public class AplicadorDeApariencia : MonoBehaviour
 
     void Preparar(Apariencia.Fondo f, Apariencia.Intensidad i)
     {
-        foreach (Material material in new[] { fondo, resto })
+        foreach (Material material in new[] { fondo, boton, resto })
         {
             material.SetFloat("_Saturacion", i.Saturacion);
             material.SetFloat("_Contraste", i.Contraste);
             material.SetFloat("_Brillo", i.Brillo);
             material.SetFloat("_Tinte", i.Tinte);
         }
-        fondo.SetFloat("_Mezcla", f.Oscuro == null ? 0 : MezclaDelFondo);
-        if (f.Oscuro != null)
-        {
-            fondo.SetVector("_Oscuro", Tono(f.Oscuro));
-            fondo.SetVector("_Medio", Tono(f.Medio));
-            fondo.SetVector("_Claro", Tono(f.Claro));
-        }
+        Teñir(fondo, f, MezclaDelFondo);
+        Teñir(boton, f, MezclaDelBoton);
+    }
+
+    static void Teñir(Material material, Apariencia.Fondo f, float mezcla)
+    {
+        material.SetFloat("_Mezcla", f.Oscuro == null ? 0 : mezcla);
+        if (f.Oscuro == null) return;
+        material.SetVector("_Oscuro", Tono(f.Oscuro));
+        material.SetVector("_Medio", Tono(f.Medio));
+        material.SetVector("_Claro", Tono(f.Claro));
     }
 
     static Vector4 Tono(int[] rgb) => new Vector4(rgb[0] / 255f, rgb[1] / 255f, rgb[2] / 255f, 1);
@@ -130,10 +136,14 @@ public class AplicadorDeApariencia : MonoBehaviour
         string nombre = sprite != null ? sprite.name : "";
         if (nombre.StartsWith("fondoinicio") || nombre.StartsWith("fondoiniciarsesion") || nombre.StartsWith("fondomemocard"))
             return usarFondo ? fondo : null;
+        // Los botones acompañan al fondo (los de jugar y cerrar conservan su verde y su rojo)
+        if (nombre.StartsWith("botones2_") || nombre == "botones_0" || nombre == "botones_1" ||
+            nombre == "botones_home" || nombre == "botones_config")
+            return usarFondo ? boton : null;
         return usarResto ? resto : null;
     }
 
-    bool EsMio(Material material) => material == fondo || material == resto;
+    bool EsMio(Material material) => material == fondo || material == boton || material == resto;
 
     void Pintar(Graphic grafico, Sprite sprite)
     {
