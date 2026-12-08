@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Pinta cada pantalla con los colores del perfil elegido, sin tocar las escenas ni las imágenes:
-// cambia el material de los fondos y los botones y, si hay intensidad, del resto de los dibujos.
+// cambia el material de los fondos, los botones y el dino y, si hay intensidad, del resto de los dibujos.
 public class AplicadorDeApariencia : MonoBehaviour
 {
     const float MezclaDelFondo = 0.55f;   // cuánto tiñe el color elegido: deja ver el dibujo original
@@ -13,8 +13,8 @@ public class AplicadorDeApariencia : MonoBehaviour
 
     static AplicadorDeApariencia instancia;
 
-    Material fondo, boton, resto;
-    bool usarFondo, usarResto;
+    Material fondo, boton, dino, resto;
+    bool usarFondo, usarDino, usarResto;
     bool hayPrevia;
     int previaFondo, previaIntensidad;
     float proximo;
@@ -31,6 +31,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         instancia = objeto.AddComponent<AplicadorDeApariencia>();
         instancia.fondo = new Material(shader);
         instancia.boton = new Material(shader);
+        instancia.dino = new Material(shader);
         instancia.resto = new Material(shader);
         SceneManager.sceneLoaded += instancia.AlCargar;
         instancia.Actualizar();
@@ -76,6 +77,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         Elegir(out int f, out int i);
         Preparar(Apariencia.Fondos[f], Apariencia.Intensidades[i]);
         usarFondo = f > 0 || i > 0;
+        usarDino = VestidorDelDino.Color > 0 || i > 0;
         usarResto = i > 0;
 
         foreach (var imagen in FindObjectsByType<Image>(FindObjectsInactive.Include)) Pintar(imagen, imagen.sprite);
@@ -108,7 +110,7 @@ public class AplicadorDeApariencia : MonoBehaviour
 
     void Preparar(Apariencia.Fondo f, Apariencia.Intensidad i)
     {
-        foreach (Material material in new[] { fondo, boton, resto })
+        foreach (Material material in new[] { fondo, boton, dino, resto })
         {
             material.SetFloat("_Saturacion", i.Saturacion);
             material.SetFloat("_Contraste", i.Contraste);
@@ -117,6 +119,11 @@ public class AplicadorDeApariencia : MonoBehaviour
         }
         Teñir(fondo, f, MezclaDelFondo);
         Teñir(boton, f, MezclaDelBoton);
+
+        Armario.ColorDino color = Armario.Colores[VestidorDelDino.Color];
+        dino.SetFloat("_TonoDino", color.Tono);
+        dino.SetFloat("_SatDino", color.Saturacion);
+        dino.SetFloat("_LuzDino", color.Luz);
     }
 
     static void Teñir(Material material, Apariencia.Fondo f, float mezcla)
@@ -136,14 +143,15 @@ public class AplicadorDeApariencia : MonoBehaviour
         string nombre = sprite != null ? sprite.name : "";
         if (nombre.StartsWith("fondoinicio") || nombre.StartsWith("fondoiniciarsesion") || nombre.StartsWith("fondomemocard"))
             return usarFondo ? fondo : null;
+        if (nombre.StartsWith("dino_animacion")) return usarDino ? dino : null;
         // Los botones acompañan al fondo (los de jugar y cerrar conservan su verde y su rojo)
         if (nombre.StartsWith("botones2_") || nombre == "botones_0" || nombre == "botones_1" ||
-            nombre == "botones_home" || nombre == "botones_config")
+            nombre == "botones_home" || nombre == "botones_config" || nombre == "botones_tienda")
             return usarFondo ? boton : null;
         return usarResto ? resto : null;
     }
 
-    bool EsMio(Material material) => material == fondo || material == boton || material == resto;
+    bool EsMio(Material material) => material == fondo || material == boton || material == dino || material == resto;
 
     void Pintar(Graphic grafico, Sprite sprite)
     {

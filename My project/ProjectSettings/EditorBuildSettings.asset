@@ -56,6 +56,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Scenes/Ajustes.unity
     guid: c97d1dcc7059f45e5a94e56ce3ec1b4d
+  - enabled: 1
+    path: Assets/_Scenes/Armario.unity
+    guid: f200f38789a334e9ca9d42e03dff68f8
+  - enabled: 1
+    path: Assets/_Scenes/Tienda.unity
+    guid: 097706b1fdae14bc0b7c3c22813e9995
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

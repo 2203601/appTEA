@@ -27,6 +27,33 @@ public class PanelFinJuego : MonoBehaviour
     public void Mostrar()
     {
         panel.SetActive(true);
+        AvisarEstrella();
+    }
+
+    // Cada juego terminado suma una estrella para el armario del dino (solo si juega un perfil de la familia)
+    void AvisarEstrella()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (auth == null || !auth.HaySesion || PerfilElegido.Obtener(auth.Sesion.UsuarioId) == System.Guid.Empty) return;
+        Transform caja = panel.transform.Find("Caja");
+        var textura = Resources.Load<Texture2D>("Dino/estrella");
+        Text modelo = caja != null ? caja.GetComponentInChildren<Text>() : null;
+        if (modelo == null || textura == null || caja.Find("Estrella") != null) return;
+
+        textura.filterMode = FilterMode.Point;
+        var estrella = new GameObject("Estrella", typeof(RectTransform)).AddComponent<Image>();
+        estrella.transform.SetParent(caja, false);
+        estrella.sprite = Sprite.Create(textura, new Rect(0, 0, textura.width, textura.height), new Vector2(0.5f, 0.5f));
+        estrella.preserveAspect = true;
+        estrella.rectTransform.anchoredPosition = new Vector2(-190, -36);
+        estrella.rectTransform.sizeDelta = new Vector2(52, 52);
+
+        Text texto = Instantiate(modelo, caja);
+        texto.name = "TextoEstrella";
+        texto.text = "¡Ganaste una estrella!";
+        texto.fontSize = 32;
+        texto.rectTransform.anchoredPosition = new Vector2(25, -36);
+        texto.rectTransform.sizeDelta = new Vector2(380, 50);
     }
 
     // En pausa (timeScale = 0) la espera no avanza
