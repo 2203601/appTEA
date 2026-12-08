@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// Pinta cada pantalla con los colores del perfil elegido, sin tocar las escenas ni las imágenes:
+// cambia el material de los fondos y, si hay intensidad, del resto de los dibujos.
+public class AplicadorDeApariencia : MonoBehaviour
+{
+    const float MezclaDelFondo = 0.55f;   // cuánto tiñe el color elegido: deja ver el dibujo original
+    const float Intervalo = 0.2f;   // para alcanzar lo que se crea después (cartas, piezas, listas)
+
+    static AplicadorDeApariencia instancia;
+
+    Material fondo, resto;
+    bool usarFondo, usarResto;
+    bool hayPrevia;
+    int previaFondo, previaIntensidad;
+    float proximo;
+    bool escenaNueva;
+    readonly Dictionary<SpriteRenderer, Material> originales = new Dictionary<SpriteRenderer, Material>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Crear()
+    {
+        Shader shader = Resources.Load<Shader>("Apariencia");
+        if (shader == null) return;
+        var objeto = new GameObject("AplicadorDeApariencia");
+        DontDestroyOnLoad(objeto);
+        instancia = objeto.AddComponent<AplicadorDeApariencia>();
+        instancia.fondo = new Material(shader);
+        instancia.resto = new Material(shader);
+        SceneManager.sceneLoaded += instancia.AlCargar;
+        instancia.Actualizar();
+    }
+
+    // Muestra cómo quedarían estos colores mientras el adulto los elige
+    public static void Previsualizar(int fondo, int intensidad)
+    {
+        if (instancia == null) return;
+        instancia.hayPrevia = true;
+        instancia.previaFondo = fondo;
+        instancia.previaIntensidad = intensidad;
+        instancia.Actualizar();
+    }
+
+    // Vuelve a los colores del perfil elegido
+    public static void Refrescar()
+    {
+        if (instancia == null) return;
+        instancia.hayPrevia = false;
+        instancia.Actualizar();
+    }
+
+    void AlCargar(Scene escena, LoadSceneMode modo)
+    {
+        hayPrevia = false;
+        escenaNueva = true;
+        originales.Clear();
+        Actualizar();
+    }
+
+    void LateUpdate()
+    {
+        // En el primer cuadro de la escena ya están creados los objetos que arman los Start
+        if (!escenaNueva && Time.unscaledTime < proximo) return;
+        escenaNueva = false;
+        Actualizar();
+    }
+
+    void Actualizar()
+    {
+        proximo = Time.unscaledTime + Intervalo;
+        Elegir(out int f, out int i);
+        Preparar(Apariencia.Fondos[f], Apariencia.Intensidades[i]);
+        usarFondo = f > 0 || i > 0;
+        usarResto = i > 0;
+
+        foreach (var imagen in FindObjectsByType<Image>(FindObjectsInactive.Include)) Pintar(imagen, imagen.sprite);
+        foreach (var texto in FindObjectsByType<Text>(FindObjectsInactive.Include)) Pintar(texto, null);
+        foreach (var dibujo in FindObjectsByType<RawImage>(FindObjectsInactive.Include)) Pintar(dibujo, null);
+        foreach (var sprite in FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include)) Pintar(sprite);
+    }
+
+    // Los del perfil elegido por la familia; en las demás cuentas y sin sesión, los originales
+    void Elegir(out int f, out int i)
+    {
+        f = i = 0;
+        if (hayPrevia)
+        {
+            f = previaFondo;
+            i = previaIntensidad;
+            return;
+        }
+        var auth = ServicioAutenticacion.Instancia;
+        if (auth == null || !auth.HaySesion) return;
+        string usuario = auth.Sesion.UsuarioId;
+        if (TipoDeCuenta.EsAdministrador(usuario) || TipoDeCuenta.EsProfesional(usuario)) return;
+        System.Guid perfil = PerfilElegido.Obtener(usuario);
+        if (perfil == System.Guid.Empty) return;
+
+        AparienciaElegida.Obtener(perfil.ToString(), out string fondoId, out string intensidadId);
+        f = Apariencia.IndiceFondo(fondoId);
+        i = Apariencia.IndiceIntensidad(intensidadId);
+    }
+
+    void Preparar(Apariencia.Fondo f, Apariencia.Intensidad i)
+    {
+        foreach (Material material in new[] { fondo, resto })
+        {
+            material.SetFloat("_Saturacion", i.Saturacion);
+            material.SetFloat("_Contraste", i.Contraste);
+            material.SetFloat("_Brillo", i.Brillo);
+            material.SetFloat("_Tinte", i.Tinte);
+        }
+        fondo.SetFloat("_Mezcla", f.Oscuro == null ? 0 : MezclaDelFondo);
+        if (f.Oscuro != null)
+        {
+            fondo.SetVector("_Oscuro", Tono(f.Oscuro));
+            fondo.SetVector("_Medio", Tono(f.Medio));
+            fondo.SetVector("_Claro", Tono(f.Claro));
+        }
+    }
+
+    static Vector4 Tono(int[] rgb) => new Vector4(rgb[0] / 255f, rgb[1] / 255f, rgb[2] / 255f, 1);
+
+    // El material que le toca a un dibujo según su imagen; null si va sin cambios
+    Material Para(Sprite sprite)
+    {
+        string nombre = sprite != null ? sprite.name : "";
+        if (nombre.StartsWith("fondoinicio") || nombre.StartsWith("fondoiniciarsesion") || nombre.StartsWith("fondomemocard"))
+            return usarFondo ? fondo : null;
+        return usarResto ? resto : null;
+    }
+
+    bool EsMio(Material material) => material == fondo || material == resto;
+
+    void Pintar(Graphic grafico, Sprite sprite)
+    {
+        // Lo que ya tiene un material propio se deja como está
+        bool mio = EsMio(grafico.material);
+        if (!mio && grafico.material != grafico.defaultMaterial) return;
+        Material nuevo = Para(sprite);
+        if (nuevo != null) { if (grafico.material != nuevo) grafico.material = nuevo; }
+        else if (mio) grafico.material = null;
+    }
+
+    void Pintar(SpriteRenderer dibujo)
+    {
+        Material nuevo = Para(dibujo.sprite);
+        bool mio = EsMio(dibujo.sharedMaterial);
+        if (nuevo != null)
+        {
+            if (!mio) originales[dibujo] = dibujo.sharedMaterial;
+            dibujo.sharedMaterial = nuevo;
+        }
+        else if (mio && originales.TryGetValue(dibujo, out Material original)) dibujo.sharedMaterial = original;
+    }
+}

@@ -9,6 +9,14 @@ public class Perfil
     public string last_name;
     public string birth_date;   // 2018-03-15; la edad se calcula
     public string dni;
+    public ConfigColores accessibility_config;      // fondo e intensidad
+}
+
+[Serializable]
+public class ConfigColores
+{
+    public string color_palette;
+    public string intensity;
 }
 
 [Serializable]

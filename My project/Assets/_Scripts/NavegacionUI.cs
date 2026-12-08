@@ -22,13 +22,13 @@ public class NavegacionUI : MonoBehaviour
         SceneManager.LoadScene("Menu");
     }
 
-    // Pantalla de inicio: panel de seguimiento del perfil elegido
-    public void IrASeguimiento()
+    // Engranaje: menú del adulto
+    public void IrAAjustes()
     {
-        SceneManager.LoadScene(Flujo.EscenaSeguimiento);
+        SceneManager.LoadScene(Flujo.EscenaAjustes);
     }
 
-    // Botón "Usuario": cambiar de perfil, agregar otro o cerrar sesión
+    // Botón "Usuario": cambiar quién va a jugar
     public void IrAPerfiles()
     {
         SceneManager.LoadScene(Flujo.EscenaPerfiles);

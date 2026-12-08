@@ -2,18 +2,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Menú appTEA > Seguimiento: arma la escena Seguimiento (con el estilo de las pantallas de acceso)
-// y agrega en la pantalla de inicio el botón que la abre.
+// Menú appTEA > Seguimiento: arma la escena Seguimiento (con el estilo de las pantallas de acceso).
+// La familia la abre desde el menú del adulto.
 public static class ConfiguradorSeguimiento
 {
     const string EscenaModelo = "Assets/_Scenes/IniciarSesion.unity";
     const string EscenaSeguimiento = "Assets/_Scenes/Seguimiento.unity";
-    const string EscenaInicio = "Assets/_Scenes/PantallaInicio.unity";
 
     [MenuItem("appTEA/Seguimiento/Armar panel")]
     public static void Armar()
@@ -26,7 +24,6 @@ public static class ConfiguradorSeguimiento
 
         AgregarEvolucion();
         ConfiguradorReportes.AgregarEnEscena();
-        AgregarBotonEnInicio();
         AgregarABuild(EscenaSeguimiento);
         EditorSceneManager.OpenScene(EscenaSeguimiento);
     }
@@ -183,32 +180,6 @@ public static class ConfiguradorSeguimiento
         var texto = rect.GetComponentInChildren<Text>(true);
         if (texto != null) texto.rectTransform.sizeDelta = rect.sizeDelta;
         EditorUtility.SetDirty(rect);
-    }
-
-    static void AgregarBotonEnInicio()
-    {
-        var escena = EditorSceneManager.OpenScene(EscenaInicio);
-        Transform canvas = GameObject.Find("Canvas").transform;
-
-        Transform viejo = canvas.Find("BotonSeguimiento");
-        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
-
-        // Arriba en el centro, entre Usuario y Configuracion
-        RectTransform rect = ConfiguradorCompletar.CrearRect("BotonSeguimiento", canvas, new Vector2(0, 300), new Vector2(260, 60));
-        var imagen = rect.gameObject.AddComponent<Image>();
-        imagen.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Sprites/BOTONES/botones2.png");
-        var boton = rect.gameObject.AddComponent<Button>();
-        boton.targetGraphic = imagen;
-        Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
-        ConfiguradorCompletar.CrearTexto("Texto", rect, "Reportes", Vector2.zero, new Vector2(250, 56), 28,
-            fuente != null ? fuente : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
-
-        var navegacion = ConfiguradorCuentas.Componente<NavegacionUI>(canvas.gameObject);
-        UnityEventTools.AddVoidPersistentListener(boton.onClick, navegacion.IrASeguimiento);
-
-        EditorSceneManager.MarkSceneDirty(escena);
-        EditorSceneManager.SaveScene(escena);
-        Debug.Log("[Seguimiento] Botón agregado en la pantalla de inicio.");
     }
 
     static Button Boton(Transform padre, string nombre, string texto, float x, float y, float ancho, InputField modelo) =>

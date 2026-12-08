@@ -4,8 +4,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Escena Seguimiento. El profesional ve el historial, la evolución y los reportes de un paciente.
-// La familia solo ve los reportes que le compartieron, después de ingresar la contraseña del adulto
-// (el niño usa la misma tablet).
+// La familia solo ve los reportes que le compartieron; llega desde el menú del adulto, que ya pidió
+// la contraseña (el niño usa la misma tablet).
 public class PantallaSeguimiento : MonoBehaviour
 {
     const int PorPagina = 5;
@@ -97,6 +97,12 @@ public class PantallaSeguimiento : MonoBehaviour
             Cargar(0);
             return;
         }
+        if (Adulto.Verificado)
+        {
+            PonerNombre();
+            AbrirReportesDeLaFamilia();
+            return;
+        }
         Mostrar(panelClave);
     }
 
@@ -117,7 +123,7 @@ public class PantallaSeguimiento : MonoBehaviour
             SceneManager.LoadScene(Flujo.EscenaProfesional);
             return;
         }
-        SceneManager.LoadScene(Flujo.EscenaInicio);
+        SceneManager.LoadScene(Flujo.EscenaAjustes);
     }
 
     // Se comprueba la contraseña ingresando de nuevo con el correo de la sesión

@@ -6,8 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Menú appTEA > Profesionales > Armar vinculación (familia): arma la escena Vinculacion y agrega
-// el botón "Profesionales" en la pantalla de perfiles. Se puede correr más de una vez (rehace la escena).
+// Menú appTEA > Profesionales > Armar vinculación (familia): arma la escena Vinculacion (se abre
+// desde el menú del adulto). Se puede correr más de una vez (rehace la escena).
 public static class ConfiguradorVinculacion
 {
     const string EscenaModelo = "Assets/_Scenes/IniciarSesion.unity";
@@ -19,7 +19,6 @@ public static class ConfiguradorVinculacion
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         CrearEscena();
-        AgregarBotonEnPerfiles();
         AgregarABuild(EscenaVinculacion);
         EditorSceneManager.OpenScene(EscenaVinculacion);
     }
@@ -108,42 +107,6 @@ public static class ConfiguradorVinculacion
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         Debug.Log("[Vinculacion] Escena creada.");
-    }
-
-    // En Perfiles: "Profesionales" al lado de "Cerrar sesión" (solo se ve en la lista de perfiles)
-    static void AgregarBotonEnPerfiles()
-    {
-        var escena = EditorSceneManager.OpenScene(EscenaPerfiles);
-        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>();
-        if (pantalla == null)
-        {
-            Debug.LogError("[Vinculacion] La escena Perfiles no tiene PantallaPerfiles.");
-            return;
-        }
-        Transform canvas = pantalla.transform;
-        Transform elegir = ConfiguradorCuentas.Hijo(canvas, "PanelElegir");
-        Transform cerrar = ConfiguradorCuentas.Hijo(canvas, "BotonCerrarSesion");
-        InputField modelo = canvas.GetComponentsInChildren<InputField>(true).FirstOrDefault();
-        if (elegir == null || cerrar == null || modelo == null) return;
-
-        var rectCerrar = (RectTransform)cerrar;
-        rectCerrar.anchoredPosition = new Vector2(255, -148);
-        rectCerrar.sizeDelta = new Vector2(130, 28);
-        ResizeTexto(cerrar, rectCerrar.sizeDelta);
-
-        Button profesionales = ConfiguradorCuentas.Boton(elegir, "BotonProfesionales", "Profesionales",
-            new Vector2(115, -148), new Vector2(130, 28), modelo);
-        ConfiguradorCompletar.Asignar(pantalla, "botonProfesionales", profesionales);
-
-        EditorSceneManager.MarkSceneDirty(escena);
-        EditorSceneManager.SaveScene(escena);
-        Debug.Log("[Vinculacion] Botón agregado en Perfiles.");
-    }
-
-    static void ResizeTexto(Transform boton, Vector2 tamano)
-    {
-        Transform texto = boton.Find("Texto");
-        if (texto != null) ((RectTransform)texto).sizeDelta = tamano;
     }
 
     static Button Boton(Transform padre, string nombre, string texto, Vector2 posicion, float ancho, InputField modelo) =>

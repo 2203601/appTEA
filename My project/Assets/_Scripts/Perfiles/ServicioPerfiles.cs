@@ -35,6 +35,17 @@ public static class ServicioPerfiles
             (perfiles, error) => alTerminar(Unico(perfiles, error), error ?? Fallo(perfiles)));
     }
 
+    // Guarda fondo e intensidad. alTerminar recibe null si se guardó, o el mensaje de error
+    public static IEnumerator GuardarColores(string perfilId, string fondo, string intensidad,
+        Action<string> alTerminar)
+    {
+        string problema = null;
+        yield return Pedir("POST", sesion => ContratoPerfiles.RutaColores,
+            sesion => ContratoPerfiles.CuerpoColores(perfilId, fondo, intensidad),
+            (filas, error) => problema = error ?? Fallo(filas), "resolution=merge-duplicates,");
+        alTerminar(problema);
+    }
+
     // alTerminar recibe null si se eliminó, o el mensaje de error
     public static IEnumerator Eliminar(string perfilId, Action<string> alTerminar)
     {
@@ -47,7 +58,7 @@ public static class ServicioPerfiles
     static string Fallo(Perfil[] perfiles) => perfiles.Length == 1 ? null : ContratoPerfiles.MensajeDeError(-1);
 
     static IEnumerator Pedir(string metodo, Func<SesionUsuario, string> rutaDe, Func<SesionUsuario, string> cuerpoDe,
-        Action<Perfil[], string> alTerminar)
+        Action<Perfil[], string> alTerminar, string preferencia = "")
     {
         var auth = ServicioAutenticacion.Instancia;
         yield return auth.PrepararToken();
@@ -69,7 +80,7 @@ public static class ServicioPerfiles
                 peticion.SetRequestHeader("Content-Type", "application/json");
             }
             // Devuelve las filas creadas, cambiadas o borradas
-            if (metodo != "GET") peticion.SetRequestHeader("Prefer", "return=representation");
+            if (metodo != "GET") peticion.SetRequestHeader("Prefer", preferencia + "return=representation");
             peticion.downloadHandler = new DownloadHandlerBuffer();
             peticion.timeout = 20;
             peticion.SetRequestHeader("apikey", auth.Config.anonKey.Trim());
