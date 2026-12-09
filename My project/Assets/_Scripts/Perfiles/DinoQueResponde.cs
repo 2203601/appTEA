@@ -11,8 +11,6 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
     const float AlturaSalto = 18;
     const float SegundosPorCuadro = 0.25f;
 
-    static readonly string[] AlTocar = { "¡Hola!", "¡Me hacés cosquillas!", "¡Qué bueno verte!", "¡Acá estoy!" };
-
     [SerializeField] private GameObject globo;
     [SerializeField] private Text texto;
     [SerializeField] private Sprite[] sonriendo;
@@ -32,6 +30,20 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
         rect = (RectTransform)transform;
         lugar = rect.anchoredPosition;
         if (imagen != null) imagen.raycastTarget = true;
+        PonerBorde();
+    }
+
+    // Un borde oscuro en el globo y su piquito, para que se distinga del fondo sea cual sea el color
+    void PonerBorde()
+    {
+        if (globo == null) return;
+        foreach (Image parte in globo.GetComponentsInChildren<Image>(true))
+        {
+            if (parte.GetComponent<Outline>() != null) continue;
+            var borde = parte.gameObject.AddComponent<Outline>();
+            borde.effectColor = new Color(0.16f, 0.16f, 0.28f, 1f);
+            borde.effectDistance = new Vector2(2f, -2f);
+        }
     }
 
     public void Decir(string frase, bool festejar = false)
@@ -44,10 +56,19 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
         if (animacion != null) animacion.enabled = false;
     }
 
-    public void OnPointerClick(PointerEventData evento) => Decir(AlTocar[toques++ % AlTocar.Length], true);
+    public void OnPointerClick(PointerEventData evento)
+    {
+        if (DinoCaminante.Caminando) return;
+        Decir(FrasesDelDino.Tocar(VestidorDelDino.Nombre, toques++), true);
+    }
 
     void LateUpdate()
     {
+        if (DinoCaminante.Caminando)
+        {
+            festejando = false;   // la caminata manda
+            return;
+        }
         if (!festejando) return;
         float t = Time.unscaledTime - desde;
 

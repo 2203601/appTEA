@@ -21,13 +21,14 @@ public class RopaDelDino : MonoBehaviour
         List<string> puestos = VestidorDelDino.Puestos;
         // El número del cuadro es el último carácter del nombre: dino_animacion_base3
         string nombre = dino.sprite != null ? dino.sprite.name : "";
+        bool dePie = nombre.StartsWith("dino_animacion");   // de perfil (caminando) no se dibujan
         int cuadro = nombre.Length > 0 ? Mathf.Clamp(nombre[nombre.Length - 1] - '1', 0, Cuadros - 1) : 0;
 
         for (int i = 0; i < puestos.Count || i < capas.Count; i++)
         {
             if (i >= capas.Count) capas.Add(NuevaCapa());
             Sprite[] sprites = i < puestos.Count ? Dibujos(puestos[i]) : null;
-            capas[i].enabled = sprites != null && dino.enabled;
+            capas[i].enabled = sprites != null && dino.enabled && dePie;
             if (sprites == null) continue;
             capas[i].sprite = sprites[cuadro];
             capas[i].preserveAspect = dino.preserveAspect;

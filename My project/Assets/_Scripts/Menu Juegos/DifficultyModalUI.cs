@@ -31,6 +31,7 @@ public class DifficultyModalUI : MonoBehaviour
     [SerializeField] private Button botonJugar;
     [SerializeField] private Button botonCerrar;
 
+    private GameObject botonVolver;   // se esconde mientras está la explicación del juego
     private GameData juegoSeleccionado;
     private Difficulty dificultadSeleccionada;
     private string temaSeleccionado;
@@ -42,6 +43,7 @@ public class DifficultyModalUI : MonoBehaviour
     {
         botonJugar.onClick.AddListener(Confirmar);
         botonCerrar.onClick.AddListener(Cerrar);
+        botonVolver = GameObject.Find("BotonVolver");   // el "< Volver" del menú, si está
 
         // panelRaiz.SetActive(false);
     }
@@ -70,6 +72,8 @@ public class DifficultyModalUI : MonoBehaviour
         }
 
         panelRaiz.SetActive(true);
+        Decir(FrasesDelDino.DeJuego(juego.gameId));
+        if (botonVolver != null) botonVolver.SetActive(false);
         Debug.Log(panelRaiz.activeSelf);
         Debug.Log(panelRaiz.activeInHierarchy);
 
@@ -148,8 +152,17 @@ public class DifficultyModalUI : MonoBehaviour
     {
         panelRaiz.SetActive(false);
         panelMenu.SetActive(true);
+        Decir(FrasesDelDino.Menu(Random.Range(0, 1000)));
+        if (botonVolver != null) botonVolver.SetActive(true);
 
         juegoSeleccionado = null;
+    }
+
+    // El dino de la pantalla le cuenta de qué trata el juego (si hay uno)
+    private void Decir(string frase)
+    {
+        DinoQueResponde dino = FindFirstObjectByType<DinoQueResponde>();
+        if (dino != null) dino.Decir(frase, true);
     }
 
     private void Confirmar()
@@ -157,6 +170,6 @@ public class DifficultyModalUI : MonoBehaviour
         if (juegoSeleccionado == null) return;
 
         GameSession.SetSelection(juegoSeleccionado.gameId, dificultadSeleccionada, temaSeleccionado);
-        SceneManager.LoadScene(juegoSeleccionado.sceneName);
+        DinoCaminante.Ir(juegoSeleccionado.sceneName);
     }
 }

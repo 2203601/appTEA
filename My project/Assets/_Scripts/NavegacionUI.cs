@@ -19,19 +19,25 @@ public class NavegacionUI : MonoBehaviour
     // Pantalla de inicio: botón de juegos
     public void IrAMenu()
     {
-        SceneManager.LoadScene("Menu");
+        DinoCaminante.Ir("Menu");
     }
 
     // Pantalla de inicio: armario del dino
     public void IrAArmario()
     {
-        SceneManager.LoadScene(Flujo.EscenaArmario);
+        DinoCaminante.Ir(Flujo.EscenaArmario);
     }
 
     // Pantalla de inicio: tienda de accesorios del dino
     public void IrATienda()
     {
-        SceneManager.LoadScene(Flujo.EscenaTienda);
+        DinoCaminante.Ir(Flujo.EscenaTienda);
+    }
+
+    // Menú de juegos: volver a la pantalla de inicio
+    public void IrAPantallaInicio()
+    {
+        SceneManager.LoadScene(Flujo.EscenaInicio);
     }
 
     // Engranaje: menú del adulto

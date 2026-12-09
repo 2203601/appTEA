@@ -358,7 +358,7 @@ public static class ConfiguradorPerfiles
         DarVoz<PantallaAjustes>(EscenaAjustes);
     }
 
-    internal static void DarVoz<T>(string ruta) where T : MonoBehaviour
+    internal static void DarVoz<T>(string ruta, float escala = 1, float ancho = 280, float alto = 74) where T : MonoBehaviour
     {
         var escena = EditorSceneManager.OpenScene(ruta);
         var pantalla = Object.FindFirstObjectByType<T>();
@@ -375,23 +375,24 @@ public static class ConfiguradorPerfiles
         // El globo va arriba del dino, con el piquito apuntando hacia abajo
         Vector2 dino = ((RectTransform)personaje).anchoredPosition;
         RectTransform grupo = ConfiguradorCompletar.CrearRect("GloboDino", canvas,
-            new Vector2(dino.x, dino.y + 200), new Vector2(280, 74));
+            new Vector2(dino.x + (escala > 1 ? 49 : 0), dino.y + (escala > 1 ? 187 + alto * escala / 2 : 138)), new Vector2(ancho, alto));   // más grande: más arriba, para no pisar al dino
         grupo.SetSiblingIndex(personaje.GetSiblingIndex() + 1);
+        grupo.localScale = Vector3.one * escala;
         var color = new Color(0.91f, 0.88f, 0.98f);
-        RectTransform pico = ConfiguradorCompletar.CrearRect("Pico", grupo, new Vector2(0, -37), new Vector2(20, 20));
+        RectTransform pico = ConfiguradorCompletar.CrearRect("Pico", grupo, new Vector2(0, -alto / 2), new Vector2(20, 20));
         pico.localRotation = Quaternion.Euler(0, 0, 45);
         ConfiguradorReportes.Pintar(pico, null, color);
-        RectTransform caja = ConfiguradorCompletar.CrearRect("Caja", grupo, Vector2.zero, new Vector2(280, 74));
+        RectTransform caja = ConfiguradorCompletar.CrearRect("Caja", grupo, Vector2.zero, new Vector2(ancho, alto));
         ConfiguradorReportes.Pintar(caja, ConfiguradorReportes.Redondeado(), color);
 
         Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
-        Text texto = ConfiguradorCompletar.CrearTexto("Texto", caja, "", Vector2.zero, new Vector2(256, 62), 20,
+        Text texto = ConfiguradorCompletar.CrearTexto("Texto", caja, "", Vector2.zero, new Vector2(ancho - 24, alto - 12), 22,
             fuente != null ? fuente : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
         texto.color = new Color(0.16f, 0.16f, 0.28f);
         texto.alignment = TextAnchor.MiddleCenter;
         texto.resizeTextForBestFit = true;
-        texto.resizeTextMinSize = 10;
-        texto.resizeTextMaxSize = 20;
+        texto.resizeTextMinSize = 12;
+        texto.resizeTextMaxSize = 22;
 
         DinoQueResponde responde = ConfiguradorCuentas.Componente<DinoQueResponde>(personaje.gameObject);
         ConfiguradorCompletar.Asignar(responde, "globo", grupo.gameObject);

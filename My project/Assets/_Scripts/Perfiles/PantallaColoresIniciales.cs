@@ -9,6 +9,7 @@ public class PantallaColoresIniciales : MonoBehaviour
 {
     [SerializeField] private Text titulo;
     [SerializeField] private Text mensaje;
+    [SerializeField] private InputField nombreDino;
     [SerializeField] private Button[] flechasAtras;      // en orden: fondo, intensidad, color del dino
     [SerializeField] private Button[] flechasAdelante;
     [SerializeField] private Text[] opciones;
@@ -43,7 +44,7 @@ public class PantallaColoresIniciales : MonoBehaviour
         botonMasTarde.onClick.AddListener(Seguir);
 
         MostrarOpciones();
-        Decir("¡Elegí mi color y cómo se ve la pantalla!", true);
+        Decir("¡Elegime un nombre y un color!", true);
     }
 
     void Cambiar(int cual, int paso)
@@ -69,6 +70,13 @@ public class PantallaColoresIniciales : MonoBehaviour
         string fondo = Apariencia.Fondos[colores[0]].Id;
         string intensidad = Apariencia.Intensidades[colores[1]].Id;
         string apariencia = Armario.Apariencia(new string[0], colores[2]);
+        string problema = Armario.ProblemaDelNombre(nombreDino.text);
+        if (problema != null)
+        {
+            mensaje.text = problema;
+            return;
+        }
+        string nombre = Armario.LimpiarNombre(nombreDino.text);
         botonGuardar.interactable = botonMasTarde.interactable = false;
         mensaje.text = "Guardando...";
 
@@ -79,7 +87,7 @@ public class PantallaColoresIniciales : MonoBehaviour
                 NoSeGuardo(error);
                 return;
             }
-            StartCoroutine(ServicioPerfiles.GuardarApariencia(perfilId, apariencia, errorDino =>
+            StartCoroutine(ServicioPerfiles.GuardarApariencia(perfilId, apariencia, nombre, errorDino =>
             {
                 if (errorDino != null)
                 {
@@ -88,6 +96,7 @@ public class PantallaColoresIniciales : MonoBehaviour
                 }
                 AparienciaElegida.Guardar(perfilId, fondo, intensidad);
                 VestidorDelDino.Guardar(perfilId, apariencia);
+                VestidorDelDino.GuardarNombre(perfilId, nombre);
                 Seguir();
             }));
         }));

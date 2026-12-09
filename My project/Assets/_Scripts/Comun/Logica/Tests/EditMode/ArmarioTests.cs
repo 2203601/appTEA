@@ -81,6 +81,18 @@ public class ArmarioTests
     }
 
     [Test]
+    public void ElNombreDelDino()
+    {
+        Assert.AreEqual("Nube Azul", Armario.LimpiarNombre("  Nube    Azul "));
+        Assert.AreEqual("", Armario.LimpiarNombre(null));
+        Assert.AreEqual(Armario.LargoDelNombre, Armario.LimpiarNombre(new string('a', 40)).Length);
+        Assert.IsNull(Armario.ProblemaDelNombre("Dino-2"));
+        Assert.IsNull(Armario.ProblemaDelNombre(""));
+        Assert.IsNotNull(Armario.ProblemaDelNombre("Nube <3"));
+        Assert.AreEqual("{\"pet_appearance\":\"color_rosa\",\"pet_name\":\"Nube\"}", Armario.CuerpoApariencia("color_rosa", "Nube"));
+    }
+
+    [Test]
     public void TodosTienenPrecioEIdDistinto()
     {
         Assert.IsTrue(Armario.Accesorios.All(a => a.Precio > 0));
