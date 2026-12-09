@@ -70,6 +70,17 @@ public class ArmarioTests
     }
 
     [Test]
+    public void ElColorSeGuardaSinPerderLoPuesto()
+    {
+        // Al elegir color en Personalizar, lo que ya tenía puesto se conserva
+        var puestos = Armario.Leer("lentes,color_verde");
+        Assert.AreEqual("lentes,color_rosa", Armario.Apariencia(puestos, 2));
+        Assert.AreEqual("{\"pet_appearance\":\"lentes,color_rosa\"}", Armario.CuerpoApariencia("lentes,color_rosa"));
+        Assert.AreEqual("¡Este es mi color!", Armario.FraseColor(0));
+        Assert.AreEqual("¡Mirá, soy rosa!", Armario.FraseColor(2));
+    }
+
+    [Test]
     public void TodosTienenPrecioEIdDistinto()
     {
         Assert.IsTrue(Armario.Accesorios.All(a => a.Precio > 0));

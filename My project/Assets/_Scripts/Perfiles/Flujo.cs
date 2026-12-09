@@ -11,6 +11,7 @@ public static class Flujo
     public const string EscenaAjustes = "Ajustes";
     public const string EscenaArmario = "Armario";
     public const string EscenaTienda = "Tienda";
+    public const string EscenaColoresIniciales = "ColoresIniciales";
 
     // Con un perfil ya elegido va directo al inicio; si no, primero hay que elegirlo o crearlo
     public static string EscenaTrasIngreso()

@@ -244,9 +244,9 @@ public class PantallaPerfiles : MonoBehaviour
         {
             if (error == null)
             {
-                // El primero (o el creado desde el ícono) queda elegido; desde el menú se sigue en la lista
-                if (Editando) Cargar("Perfil creado.");
-                else Elegir(perfil);
+                // Lo primero que se hace con un perfil nuevo: elegir los colores de la pantalla y del dino
+                PerfilNuevo.Empezar(perfil.id, perfil.name);
+                SceneManager.LoadScene(Flujo.EscenaColoresIniciales);
                 return;
             }
             mensaje.text = error;

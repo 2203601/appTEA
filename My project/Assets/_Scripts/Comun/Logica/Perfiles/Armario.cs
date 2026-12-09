@@ -120,6 +120,13 @@ public static class Armario
     public static string RutaDino(string perfilId) =>
         "/rest/v1/profiles?select=id,pet_items,pet_appearance&id=eq." + Uri.EscapeDataString(perfilId);
 
+    // Solo la apariencia (al elegir el color al crear el perfil o en Personalizar)
+    public static string CuerpoApariencia(string apariencia) =>
+        "{\"pet_appearance\":" + ContratoSubida.Texto(apariencia) + "}";
+
+    public static string FraseColor(int color) =>
+        color <= 0 ? "¡Este es mi color!" : "¡Mirá, soy " + Colores[color].Nombre.ToLowerInvariant() + "!";
+
     // pet_items: lo comprado; pet_appearance: lo que tiene puesto y su color
     public static string CuerpoDino(IEnumerable<string> comprados, string apariencia) =>
         "{\"pet_items\":" + ContratoSubida.Texto(Escribir(comprados)) +
