@@ -17,6 +17,19 @@ public class FrasesDelDinoTests
     }
 
     [Test]
+    public void CadaJuegoTieneSuExplicacion()
+    {
+        foreach (string id in new[] { "Memoria", "linea", "Piezas", "Emociones", "completar" })
+        {
+            string frase = FrasesDelDino.DeJuego(id);
+            Assert.AreNotEqual("¡Vamos a jugar!", frase, id);
+            Assert.LessOrEqual(frase.Length, 70, id);   // tiene que entrar en el globo
+        }
+        Assert.AreEqual("¡Vamos a jugar!", FrasesDelDino.DeJuego("otro"));
+        Assert.AreEqual("¡Vamos a jugar!", FrasesDelDino.DeJuego(null));
+    }
+
+    [Test]
     public void ElNombreApareceSoloSiLoTiene()
     {
         bool dice = false;

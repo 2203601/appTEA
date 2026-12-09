@@ -18,6 +18,7 @@ public static class ConfiguradorArmario
     const string EscenaInicio = "Assets/_Scenes/PantallaInicio.unity";
     const string FondoTienda = "Assets/_Sprites/MEMOCARD/fondomemocard.png";
     const string IconoTienda = "Assets/_Sprites/BOTONES/botones_tienda.png";
+    const string IconoUsuario = "Assets/_Sprites/BOTONES/botones_usuario.png";
     const int Casillas = 9;
 
     [MenuItem("appTEA/Dino/Armar armario")]
@@ -59,20 +60,43 @@ public static class ConfiguradorArmario
     public static void AgregarSaludos()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        Preparar(IconoUsuario);
         foreach (var (ruta, esMenu) in new[] { (EscenaInicio, false), ("Assets/_Scenes/Menu.unity", true) })
         {
             var escena = EditorSceneManager.OpenScene(ruta);
             GameObject canvas = GameObject.Find("Canvas");
+            ArreglarBotonUsuario(canvas.transform);
             var saludo = ConfiguradorCuentas.Componente<SaludoDelDino>(canvas);
             var datos = new SerializedObject(saludo);
             datos.FindProperty("esMenu").boolValue = esMenu;
             datos.ApplyModifiedProperties();
             EditorSceneManager.MarkSceneDirty(escena);
             EditorSceneManager.SaveScene(escena);
-            ConfiguradorPerfiles.DarVoz<SaludoDelDino>(ruta, 1.5f);
+            ConfiguradorPerfiles.DarVoz<SaludoDelDino>(ruta, 1.2f, 340, 96);
         }
         AgregarBotonInicio("Assets/_Scenes/Menu.unity");
         Debug.Log("[Dino] Listo: el dino saluda en el inicio y en el menú.");
+    }
+
+    // El botón de usuario (cambiar de niño) era un cuadrado negro: ahora es un botón como los demás, con una persona
+    static void ArreglarBotonUsuario(Transform canvas)
+    {
+        Transform usuario = canvas.Find("Usuario");
+        Transform engranaje = canvas.Find("Configuracion");
+        Sprite dibujo = AssetDatabase.LoadAssetAtPath<Sprite>(IconoUsuario);
+        if (usuario == null || engranaje == null || dibujo == null || !usuario.TryGetComponent(out Image imagen))
+        {
+            Debug.LogError("[Dino] No pude arreglar el botón de usuario (falta el botón, el engranaje o el dibujo).");
+            return;
+        }
+        imagen.sprite = dibujo;
+        imagen.color = Color.white;
+        imagen.type = Image.Type.Simple;
+        var rect = (RectTransform)usuario;
+        var rectEngranaje = (RectTransform)engranaje;
+        rect.sizeDelta = rectEngranaje.sizeDelta;   // del mismo tamaño que el engranaje, en el otro extremo
+        rect.anchoredPosition = new Vector2(-rectEngranaje.anchoredPosition.x, rectEngranaje.anchoredPosition.y);
+        EditorUtility.SetDirty(imagen);
     }
 
     // Botón "< Volver" abajo a la izquierda del menú de juegos, para regresar a la pantalla de inicio
@@ -95,14 +119,14 @@ public static class ConfiguradorArmario
             if (t != null) Object.DestroyImmediate(t.gameObject);
         }
 
-        RectTransform rect = ConfiguradorCompletar.CrearRect("BotonVolver", canvas, new Vector2(20, 20), new Vector2(230, 50));
+        RectTransform rect = ConfiguradorCompletar.CrearRect("BotonVolver", canvas, new Vector2(20, 20), new Vector2(190, 42));
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;   // abajo a la izquierda
         rect.anchoredPosition = new Vector2(16, 6);
         var imagen = rect.gameObject.AddComponent<Image>();
         imagen.sprite = pastilla;
         var boton = rect.gameObject.AddComponent<Button>();
         boton.targetGraphic = imagen;
-        ConfiguradorCompletar.CrearTexto("Texto", rect, "< Volver", Vector2.zero, new Vector2(220, 46), 30, Fuente());
+        ConfiguradorCompletar.CrearTexto("Texto", rect, "< Volver", Vector2.zero, new Vector2(180, 38), 26, Fuente());
         rect.SetAsLastSibling();   // por encima de todo, para que se pueda tocar
         Conectar(boton, ConfiguradorCuentas.Componente<NavegacionUI>(objCanvas).IrAPantallaInicio);
 

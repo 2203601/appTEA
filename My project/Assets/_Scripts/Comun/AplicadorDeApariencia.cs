@@ -150,7 +150,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         if (nombre.StartsWith("dino_animacion") || nombre.StartsWith("dino_caminata")) return usarDino ? dino : null;
         // Los botones acompañan al fondo (los de jugar y cerrar conservan su verde y su rojo)
         if (nombre.StartsWith("botones2_") || nombre == "botones_0" || nombre == "botones_1" ||
-            nombre == "botones_home" || nombre == "botones_config" || nombre == "botones_tienda")
+            nombre == "botones_home" || nombre == "botones_config" || nombre == "botones_tienda" || nombre == "botones_usuario")
             return usarFondo ? boton : null;
         return usarResto ? resto : null;
     }

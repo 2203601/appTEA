@@ -41,6 +41,20 @@ public static class FrasesDelDino
             ? "¡Hola! Soy " + nombre + ". ¿Jugamos?"
             : Elegir(EnElInicio, numero);
 
+    // De qué trata cada juego, para que el dino se lo cuente al niño al elegirlo (el id no distingue mayúsculas)
+    public static string DeJuego(string idDelJuego)
+    {
+        switch ((idDelJuego ?? "").ToLowerInvariant())
+        {
+            case "memoria": return "Hay cartas escondidas. ¡Buscá dos iguales para hacer un par!";
+            case "linea": return "Con tu dedo, seguí el camino de la línea. ¡Sin apuro!";
+            case "piezas": return "Agarrá una pieza y ponela donde le toca. ¡Es como un rompecabezas!";
+            case "emociones": return "Vamos a mirar caritas. ¿Cómo se sentirá? ¡Ayudame a adivinar!";
+            case "completar": return "Se perdió una letra o un número. ¡Ayudame a encontrarlo!";
+            default: return "¡Vamos a jugar!";
+        }
+    }
+
     public static string Menu(int numero) => Elegir(EnElMenu, numero);
 
     public static string Terminar(int numero) => Elegir(AlTerminar, numero);
