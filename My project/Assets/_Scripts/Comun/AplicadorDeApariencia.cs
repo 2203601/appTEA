@@ -147,7 +147,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         string nombre = sprite != null ? sprite.name : "";
         if (nombre.StartsWith("fondoinicio") || nombre.StartsWith("fondoiniciarsesion") || nombre.StartsWith("fondomemocard"))
             return usarFondo ? fondo : null;
-        if (nombre.StartsWith("dino_animacion")) return usarDino ? dino : null;
+        if (nombre.StartsWith("dino_animacion") || nombre.StartsWith("dino_caminata")) return usarDino ? dino : null;
         // Los botones acompañan al fondo (los de jugar y cerrar conservan su verde y su rojo)
         if (nombre.StartsWith("botones2_") || nombre == "botones_0" || nombre == "botones_1" ||
             nombre == "botones_home" || nombre == "botones_config" || nombre == "botones_tienda")
@@ -157,12 +157,16 @@ public class AplicadorDeApariencia : MonoBehaviour
 
     bool EsMio(Material material) => material == fondo || material == boton || material == dino || material == resto;
 
+    // El globo de texto del dino (la caja y el piquito) se tiñe como los botones; el texto no
+    static bool EsGlobo(Graphic grafico) =>
+        grafico is Image && grafico.transform.parent != null && grafico.transform.parent.name == "GloboDino";
+
     void Pintar(Graphic grafico, Sprite sprite)
     {
         // Lo que ya tiene un material propio se deja como está
         bool mio = EsMio(grafico.material);
         if (!mio && grafico.material != grafico.defaultMaterial) return;
-        Material nuevo = Para(sprite);
+        Material nuevo = EsGlobo(grafico) ? (usarFondo ? boton : null) : Para(sprite);
         if (nuevo != null) { if (grafico.material != nuevo) grafico.material = nuevo; }
         else if (mio) grafico.material = null;
     }

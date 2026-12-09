@@ -11,6 +11,7 @@ public class Perfil
     public string dni;
     public string pet_appearance;                   // accesorios que tiene puestos el dino
     public string pet_items;                        // accesorios comprados
+    public string pet_name;                         // cómo le puso el niño a su dino
     public ConfigColores accessibility_config;      // fondo e intensidad
 }
 

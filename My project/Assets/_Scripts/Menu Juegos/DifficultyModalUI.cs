@@ -157,6 +157,6 @@ public class DifficultyModalUI : MonoBehaviour
         if (juegoSeleccionado == null) return;
 
         GameSession.SetSelection(juegoSeleccionado.gameId, dificultadSeleccionada, temaSeleccionado);
-        SceneManager.LoadScene(juegoSeleccionado.sceneName);
+        DinoCaminante.Ir(juegoSeleccionado.sceneName);
     }
 }

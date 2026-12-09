@@ -54,6 +54,62 @@ public static class ConfiguradorArmario
         importador.SaveAndReimport();
     }
 
+    // El dino de la pantalla de inicio y del menú de juegos saluda en un globo (más grande: esas pantallas son más anchas)
+    [MenuItem("appTEA/Dino/Agregar saludo del dino en inicio y menu")]
+    public static void AgregarSaludos()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        foreach (var (ruta, esMenu) in new[] { (EscenaInicio, false), ("Assets/_Scenes/Menu.unity", true) })
+        {
+            var escena = EditorSceneManager.OpenScene(ruta);
+            GameObject canvas = GameObject.Find("Canvas");
+            var saludo = ConfiguradorCuentas.Componente<SaludoDelDino>(canvas);
+            var datos = new SerializedObject(saludo);
+            datos.FindProperty("esMenu").boolValue = esMenu;
+            datos.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(escena);
+            EditorSceneManager.SaveScene(escena);
+            ConfiguradorPerfiles.DarVoz<SaludoDelDino>(ruta, 1.5f);
+        }
+        AgregarBotonInicio("Assets/_Scenes/Menu.unity");
+        Debug.Log("[Dino] Listo: el dino saluda en el inicio y en el menú.");
+    }
+
+    // Botón "< Volver" abajo a la izquierda del menú de juegos, para regresar a la pantalla de inicio
+    static void AgregarBotonInicio(string ruta)
+    {
+        var escena = EditorSceneManager.OpenScene(ruta);
+        GameObject objCanvas = GameObject.Find("Canvas");
+        Transform canvas = objCanvas.transform;
+        Sprite pastilla = AssetDatabase.LoadAllAssetsAtPath("Assets/_Sprites/BOTONES/botones2.png")
+            .OfType<Sprite>().FirstOrDefault(sp => sp.name == "botones2_azul");
+        if (pastilla == null)
+        {
+            Debug.LogError("[Dino] No encontré el dibujo del botón (botones2_azul).");
+            return;
+        }
+        // Se sacan el botón de la casita de antes y el que hubiera de otra corrida
+        foreach (string viejo in new[] { "BotonInicio", "BotonVolver" })
+        {
+            Transform t = canvas.Find(viejo);
+            if (t != null) Object.DestroyImmediate(t.gameObject);
+        }
+
+        RectTransform rect = ConfiguradorCompletar.CrearRect("BotonVolver", canvas, new Vector2(20, 20), new Vector2(230, 50));
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;   // abajo a la izquierda
+        rect.anchoredPosition = new Vector2(16, 6);
+        var imagen = rect.gameObject.AddComponent<Image>();
+        imagen.sprite = pastilla;
+        var boton = rect.gameObject.AddComponent<Button>();
+        boton.targetGraphic = imagen;
+        ConfiguradorCompletar.CrearTexto("Texto", rect, "< Volver", Vector2.zero, new Vector2(220, 46), 30, Fuente());
+        rect.SetAsLastSibling();   // por encima de todo, para que se pueda tocar
+        Conectar(boton, ConfiguradorCuentas.Componente<NavegacionUI>(objCanvas).IrAPantallaInicio);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+    }
+
     // Escena ColoresIniciales: lo primero que se ve al crear un perfil (fondo, intensidad y color del dino)
     [MenuItem("appTEA/Dino/Armar pantalla de colores del perfil nuevo")]
     public static void ArmarColoresIniciales()
@@ -87,7 +143,7 @@ public static class ConfiguradorArmario
         var flecha = new Vector2(34, 34);
         for (int i = 0; i < nombres.Length; i++)
         {
-            float y = 105 - i * 46;
+            float y = 66 - i * 44;
             atras[i] = ConfiguradorCuentas.Boton(canvas, "Anterior" + nombres[i], "<", new Vector2(48, y), flecha, modelo);
             adelante[i] = ConfiguradorCuentas.Boton(canvas, "Siguiente" + nombres[i], ">", new Vector2(322, y), flecha, modelo);
             // La opción elegida se muestra en un recuadro como el de los botones
@@ -97,14 +153,17 @@ public static class ConfiguradorArmario
             Object.DestroyImmediate(caja);   // queda solo el recuadro con el texto
         }
 
-        Button guardar = ConfiguradorCuentas.Boton(canvas, "BotonGuardar", "Guardar", new Vector2(125, -45), new Vector2(110, 34), modelo);
-        Button masTarde = ConfiguradorCuentas.Boton(canvas, "BotonMasTarde", "Más tarde", new Vector2(245, -45), new Vector2(110, 34), modelo);
-        Text mensaje = ConfiguradorCuentas.Mensaje(canvas, new Vector2(185, -92), new Vector2(340, 40));
+        InputField nombreDino = ConfiguradorProfesionales.Copia(modelo, canvas, "NombreDino", "¿Cómo se llama tu dino?",
+            new Vector2(185, 114), 260, InputField.ContentType.Standard, Armario.LargoDelNombre);
+        Button guardar = ConfiguradorCuentas.Boton(canvas, "BotonGuardar", "Guardar", new Vector2(125, -76), new Vector2(110, 34), modelo);
+        Button masTarde = ConfiguradorCuentas.Boton(canvas, "BotonMasTarde", "Más tarde", new Vector2(245, -76), new Vector2(110, 34), modelo);
+        Text mensaje = ConfiguradorCuentas.Mensaje(canvas, new Vector2(185, -122), new Vector2(340, 40));
         Object.DestroyImmediate(campoModelo.gameObject);
 
         PantallaColoresIniciales pantalla = canvas.gameObject.AddComponent<PantallaColoresIniciales>();
         ConfiguradorCompletar.Asignar(pantalla, "titulo", titulo);
         ConfiguradorCompletar.Asignar(pantalla, "mensaje", mensaje);
+        ConfiguradorCompletar.Asignar(pantalla, "nombreDino", nombreDino);
         ConfiguradorCompletar.Asignar(pantalla, "botonGuardar", guardar);
         ConfiguradorCompletar.Asignar(pantalla, "botonMasTarde", masTarde);
         ConfiguradorPerfiles.Lista(pantalla, "flechasAtras", atras);

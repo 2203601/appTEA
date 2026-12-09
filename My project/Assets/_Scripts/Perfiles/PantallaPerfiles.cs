@@ -112,6 +112,7 @@ public class PantallaPerfiles : MonoBehaviour
             {
                 AparienciaElegida.Recordar(perfil);
                 VestidorDelDino.Guardar(perfil.id, perfil.pet_appearance);
+                VestidorDelDino.GuardarNombre(perfil.id, perfil.pet_name);
             }
             AplicadorDeApariencia.Refrescar();
             hayPerfiles = perfiles.Length > 0;

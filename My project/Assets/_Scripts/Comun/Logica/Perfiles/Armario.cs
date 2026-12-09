@@ -120,9 +120,28 @@ public static class Armario
     public static string RutaDino(string perfilId) =>
         "/rest/v1/profiles?select=id,pet_items,pet_appearance&id=eq." + Uri.EscapeDataString(perfilId);
 
-    // Solo la apariencia (al elegir el color al crear el perfil o en Personalizar)
-    public static string CuerpoApariencia(string apariencia) =>
-        "{\"pet_appearance\":" + ContratoSubida.Texto(apariencia) + "}";
+    // La apariencia y, si se pasa, el nombre del dino (al elegirlos al crear el perfil)
+    public static string CuerpoApariencia(string apariencia, string nombre = null) =>
+        "{\"pet_appearance\":" + ContratoSubida.Texto(apariencia) +
+        (nombre != null ? ",\"pet_name\":" + ContratoSubida.Texto(nombre) : "") + "}";
+
+    // ---- nombre del dino
+    public const int LargoDelNombre = 15;
+
+    // Sin espacios de más y con un largo razonable; vacío significa que no tiene nombre
+    public static string LimpiarNombre(string texto)
+    {
+        string limpio = string.Join(" ", (texto ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+        return limpio.Length > LargoDelNombre ? limpio.Substring(0, LargoDelNombre).TrimEnd() : limpio;
+    }
+
+    // null si está bien: solo letras, números, espacios y guiones
+    public static string ProblemaDelNombre(string texto)
+    {
+        foreach (char c in LimpiarNombre(texto))
+            if (!char.IsLetterOrDigit(c) && c != ' ' && c != '-') return "Usá solo letras y números.";
+        return null;
+    }
 
     public static string FraseColor(int color) =>
         color <= 0 ? "¡Este es mi color!" : "¡Mirá, soy " + Colores[color].Nombre.ToLowerInvariant() + "!";

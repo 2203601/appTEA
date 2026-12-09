@@ -358,7 +358,7 @@ public static class ConfiguradorPerfiles
         DarVoz<PantallaAjustes>(EscenaAjustes);
     }
 
-    internal static void DarVoz<T>(string ruta) where T : MonoBehaviour
+    internal static void DarVoz<T>(string ruta, float escala = 1) where T : MonoBehaviour
     {
         var escena = EditorSceneManager.OpenScene(ruta);
         var pantalla = Object.FindFirstObjectByType<T>();
@@ -375,8 +375,9 @@ public static class ConfiguradorPerfiles
         // El globo va arriba del dino, con el piquito apuntando hacia abajo
         Vector2 dino = ((RectTransform)personaje).anchoredPosition;
         RectTransform grupo = ConfiguradorCompletar.CrearRect("GloboDino", canvas,
-            new Vector2(dino.x, dino.y + 200), new Vector2(280, 74));
+            new Vector2(dino.x, dino.y + 163 + 37 * escala + (escala > 1 ? 30 : 0)), new Vector2(280, 74));   // más grande: más arriba, para no pisar al dino
         grupo.SetSiblingIndex(personaje.GetSiblingIndex() + 1);
+        grupo.localScale = Vector3.one * escala;
         var color = new Color(0.91f, 0.88f, 0.98f);
         RectTransform pico = ConfiguradorCompletar.CrearRect("Pico", grupo, new Vector2(0, -37), new Vector2(20, 20));
         pico.localRotation = Quaternion.Euler(0, 0, 45);
