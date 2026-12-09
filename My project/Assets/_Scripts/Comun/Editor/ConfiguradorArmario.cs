@@ -132,6 +132,150 @@ public static class ConfiguradorArmario
         Debug.Log("[Perfiles] Botones de la lista mejorados.");
     }
 
+    // Ventana de dificultad: panel pastel redondeado (se tiñe con el color de la pantalla) en vez del gris con marco negro
+    [MenuItem("appTEA/Dino/Mejorar ventana de dificultad")]
+    public static void MejorarVentanaDeDificultad()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        const string ruta = "Assets/_Sprites/BOTONES/panel_ventana.png";
+        var importador = AssetImporter.GetAtPath(ruta) as TextureImporter;
+        if (importador == null) { Debug.LogError("[Menu] Falta " + ruta); return; }
+        importador.textureType = TextureImporterType.Sprite;
+        importador.spriteImportMode = SpriteImportMode.Single;
+        importador.filterMode = FilterMode.Point;
+        importador.mipmapEnabled = false;
+        importador.textureCompression = TextureImporterCompression.Uncompressed;
+        importador.alphaIsTransparency = true;
+        importador.spriteBorder = new Vector4(32, 32, 32, 32);   // esquina redondeada completa (8 píxeles del dibujo)
+        importador.SaveAndReimport();
+        Sprite panel = AssetDatabase.LoadAssetAtPath<Sprite>(ruta);
+
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Menu.unity");
+        int cambiados = 0;
+        foreach (Image imagen in Object.FindObjectsByType<Image>(FindObjectsInactive.Include))
+        {
+            if (imagen.sprite == null || (imagen.sprite.name != "fondomenuexp" && imagen.sprite.name != "panel_ventana")) continue;
+            imagen.sprite = panel;
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 0.45f;   // borde y esquinas ~2 veces más gruesos, como los botones
+            imagen.color = Color.white;
+            EditorUtility.SetDirty(imagen);
+            cambiados++;
+        }
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Menu] Fondos de la ventana cambiados: " + cambiados);
+    }
+
+    // Dificultad con estrellas (1, 2 y 3) y palabras con la misma letra de píxeles; título del juego legible
+    [MenuItem("appTEA/Dino/Mejorar textos y dificultad de la ventana")]
+    public static void MejorarDificultad()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        string[] nombres = { "dificultad_facil", "dificultad_medio", "dificultad_dificil",
+                             "dificultad_facil_nombre", "dificultad_medio_nombre", "dificultad_dificil_nombre" };
+        foreach (string n in nombres) Preparar("Assets/_Sprites/BOTONES/" + n + ".png");
+        Sprite Dibujo(string n) => AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Sprites/BOTONES/" + n + ".png");
+
+        // Palabras más grandes: el cartel del botón pasa de 97×39 a 150×60
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/General/PrefabBoton.prefab");
+        Transform rotulo = null;
+        if (prefab != null)
+            foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true)) if (t.name == "Nombre") rotulo = t;
+        if (rotulo == null) Debug.LogError("[Menu] No encontré el cartel 'Nombre' en PrefabBoton.");
+        if (rotulo != null)
+        {
+            var rectRotulo = (RectTransform)rotulo;
+            rectRotulo.sizeDelta = new Vector2(150, 60);
+            rectRotulo.anchoredPosition = new Vector2(rectRotulo.anchoredPosition.x, 110);
+            EditorUtility.SetDirty(prefab);
+            AssetDatabase.SaveAssets();
+        }
+
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Menu.unity");
+        var modal = Object.FindFirstObjectByType<DifficultyModalUI>(FindObjectsInactive.Include);
+        if (modal == null) { Debug.LogError("[Menu] No encontré DifficultyModalUI."); return; }
+        var datos = new SerializedObject(modal);
+        string[] campos = { "iconoFacil", "iconoMedio", "iconoDificil", "nombreFacilSprite", "nombreMedioSprite", "nombreDificilSprite" };
+        for (int i = 0; i < campos.Length; i++)
+        {
+            Sprite dibujo = Dibujo(nombres[i]);
+            if (dibujo == null) { Debug.LogError("[Menu] Falta el dibujo " + nombres[i]); return; }
+            datos.FindProperty(campos[i]).objectReferenceValue = dibujo;
+        }
+        datos.ApplyModifiedPropertiesWithoutUndo();
+
+        // Temáticas del memorama (Países, Animales, Comida): mismo dibujo, con la forma de los de dificultad
+        var memoria = Resources.Load<GameData>("Juegos/Memoria");
+        if (memoria != null)
+        {
+            var juego = new SerializedObject(memoria);
+            SerializedProperty lista = juego.FindProperty("tematicas");
+            for (int i = 0; i < lista.arraySize; i++)
+            {
+                SerializedProperty tema = lista.GetArrayElementAtIndex(i);
+                string clave = tema.FindPropertyRelative("nombre").stringValue.ToLowerInvariant();
+                string archivo = clave.StartsWith("pa") ? "tematica_paises" : clave.StartsWith("an") ? "tematica_animales" : clave.StartsWith("co") ? "tematica_comida" : null;
+                if (archivo == null) continue;
+                Preparar("Assets/_Sprites/BOTONES/" + archivo + ".png");
+                Preparar("Assets/_Sprites/BOTONES/" + archivo + "_nombre.png");
+                tema.FindPropertyRelative("icono").objectReferenceValue = Dibujo(archivo);
+                tema.FindPropertyRelative("nombreSprite").objectReferenceValue = Dibujo(archivo + "_nombre");
+            }
+            juego.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(memoria);
+            AssetDatabase.SaveAssets();
+        }
+
+        // Más aire entre los botones: las palabras (150 de ancho) ya no se tocan entre sí
+        foreach (string nombreContenedor in new[] { "Dificultad", "TematicaContainer" })
+        {
+            GameObject contenedor = BuscarOculto(nombreContenedor);
+            if (contenedor == null || !contenedor.TryGetComponent(out GridLayoutGroup grilla)) continue;
+            grilla.cellSize = new Vector2(125, grilla.cellSize.y);
+            grilla.spacing = new Vector2(55, grilla.spacing.y);
+            EditorUtility.SetDirty(grilla);
+        }
+
+        QuitarDecoracion();
+
+        // Título del juego: letra oscura que se ajusta al ancho, un poco más arriba
+        if (datos.FindProperty("tituloJuego").objectReferenceValue is Text titulo)
+        {
+            var rectTitulo = (RectTransform)titulo.transform;
+            if (rectTitulo.anchoredPosition.y < 205) rectTitulo.anchoredPosition = new Vector2(rectTitulo.anchoredPosition.x, 215);
+            titulo.color = new Color(0.1f, 0.1f, 0.2f);
+            titulo.resizeTextForBestFit = true;
+            titulo.resizeTextMinSize = 30;
+            titulo.resizeTextMaxSize = 80;
+            titulo.alignment = TextAnchor.MiddleCenter;
+            EditorUtility.SetDirty(titulo);
+        }
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Menu] Dificultad y textos de la ventana mejorados.");
+    }
+
+    // GameObject.Find no ve los objetos apagados (la ventana de dificultad lo está hasta que se elige un juego)
+    static GameObject BuscarOculto(string nombre)
+    {
+        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+            if (t.name == nombre && t.gameObject.scene.IsValid()) return t.gameObject;
+        return null;
+    }
+
+    // La ventana quedó con degradé y sin dibujos: saca los que se hayan agregado antes
+    static void QuitarDecoracion()
+    {
+        GameObject modal = BuscarOculto("PanelModal");
+        if (modal == null) return;
+        for (int i = modal.transform.childCount - 1; i >= 0; i--)
+        {
+            Transform hijo = modal.transform.GetChild(i);
+            if (hijo.name == "Decoracion" || hijo.name.StartsWith("Deco_")) Object.DestroyImmediate(hijo.gameObject);
+        }
+    }
+
     // El botón de usuario (cambiar de niño) era un cuadrado negro: ahora es un botón como los demás, con una persona
     static void ArreglarBotonUsuario(Transform canvas)
     {
