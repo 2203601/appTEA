@@ -12,6 +12,7 @@ public class PantallaPerfiles : MonoBehaviour
     [SerializeField] private GameObject panelElegir;
     [SerializeField] private Transform lista;
     [SerializeField] private Button plantilla;          // oculto: se copia uno por perfil
+    [SerializeField] private Sprite[] estilosDeBoton;   // un color de botón para cada perfil (se repiten)
     [SerializeField] private Button botonAgregar;
     [SerializeField] private Button botonVolver;
 
@@ -132,9 +133,16 @@ public class PantallaPerfiles : MonoBehaviour
         }));
     }
 
-    void AgregarBoton(Perfil perfil)
+    void AgregarBoton(Perfil perfil, int indice)
     {
         Button boton = Instantiate(plantilla, lista);
+        // Cada niño tiene su color de botón, para reconocerlo de un vistazo
+        if (estilosDeBoton != null && estilosDeBoton.Length > 0 && boton.TryGetComponent(out Image fondo))
+        {
+            fondo.sprite = estilosDeBoton[indice % estilosDeBoton.Length];
+            fondo.type = Image.Type.Simple;
+            fondo.color = Color.white;
+        }
         bool elegido = PerfilElegido.Obtener(usuarioId).ToString() == perfil.id;
         // Al editar se ve el nombre completo
         boton.GetComponentInChildren<Text>().text = Editando
@@ -177,7 +185,7 @@ public class PantallaPerfiles : MonoBehaviour
         foreach (Transform hijo in lista)
             if (hijo != plantilla.transform) Destroy(hijo.gameObject);
         if (entrada != Adulto.EntradaAPerfiles.Personalizar)
-            foreach (Perfil perfil in perfiles) AgregarBoton(perfil);
+            for (int i = 0; i < perfiles.Length; i++) AgregarBoton(perfiles[i], i);
     }
 
     void Volver()

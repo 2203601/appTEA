@@ -375,7 +375,7 @@ public static class ConfiguradorPerfiles
         // El globo va arriba del dino, con el piquito apuntando hacia abajo
         Vector2 dino = ((RectTransform)personaje).anchoredPosition;
         RectTransform grupo = ConfiguradorCompletar.CrearRect("GloboDino", canvas,
-            new Vector2(dino.x + (escala > 1 ? 60 : 0), dino.y + (escala > 1 ? 190 + alto * escala / 2 : 163)), new Vector2(ancho, alto));   // más grande: más arriba, para no pisar al dino
+            new Vector2(dino.x + (escala > 1 ? 49 : 0), dino.y + (escala > 1 ? 187 + alto * escala / 2 : 138)), new Vector2(ancho, alto));   // más grande: más arriba, para no pisar al dino
         grupo.SetSiblingIndex(personaje.GetSiblingIndex() + 1);
         grupo.localScale = Vector3.one * escala;
         var color = new Color(0.91f, 0.88f, 0.98f);

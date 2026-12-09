@@ -78,6 +78,60 @@ public static class ConfiguradorArmario
         Debug.Log("[Dino] Listo: el dino saluda en el inicio y en el menú.");
     }
 
+    // Botones de la lista de perfiles: pastillas de colores (uno por niño), más altas y con letra más grande
+    [MenuItem("appTEA/Dino/Mejorar botones de perfiles")]
+    public static void MejorarBotonesDePerfiles()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Perfiles.unity");
+        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>();
+        if (pantalla == null)
+        {
+            Debug.LogError("[Perfiles] La escena Perfiles no tiene PantallaPerfiles.");
+            return;
+        }
+        var datos = new SerializedObject(pantalla);
+        var plantilla = datos.FindProperty("plantilla").objectReferenceValue as Button;
+        var lista = datos.FindProperty("lista").objectReferenceValue as RectTransform;
+        if (plantilla == null || lista == null) return;
+
+        var todos = AssetDatabase.LoadAllAssetsAtPath("Assets/_Sprites/BOTONES/botones2.png").OfType<Sprite>().ToArray();
+        var estilos = new List<Object>();
+        foreach (string color in new[] { "azul", "rosa", "verde", "amarillo", "violeta", "naranja" })
+        {
+            Sprite s = todos.FirstOrDefault(sp => sp.name == "botones2_" + color);
+            if (s != null) estilos.Add(s);
+        }
+        if (estilos.Count == 0)
+        {
+            Debug.LogError("[Perfiles] No encontré los botones de colores (botones2).");
+            return;
+        }
+        ConfiguradorPerfiles.Lista(pantalla, "estilosDeBoton", estilos.ToArray());
+
+        // Plantilla: pastilla más alta, con la letra grande y oscura
+        plantilla.GetComponent<Image>().sprite = (Sprite)estilos[0];
+        plantilla.GetComponent<Image>().type = Image.Type.Simple;
+        plantilla.GetComponent<Image>().color = Color.white;
+        Text texto = plantilla.GetComponentInChildren<Text>(true);
+        texto.fontSize = 22;
+        texto.resizeTextForBestFit = true;
+        texto.resizeTextMinSize = 12;
+        texto.resizeTextMaxSize = 22;
+        texto.color = new Color(0.1f, 0.1f, 0.2f);
+        var medida = ConfiguradorCuentas.Componente<LayoutElement>(plantilla.gameObject);
+        medida.preferredHeight = 38;
+        medida.minHeight = 30;
+        lista.anchoredPosition = new Vector2(185, -24);
+        lista.sizeDelta = new Vector2(220, 140);
+        lista.GetComponent<VerticalLayoutGroup>().spacing = 8;
+
+        EditorUtility.SetDirty(plantilla);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Perfiles] Botones de la lista mejorados.");
+    }
+
     // El botón de usuario (cambiar de niño) era un cuadrado negro: ahora es un botón como los demás, con una persona
     static void ArreglarBotonUsuario(Transform canvas)
     {
@@ -119,14 +173,14 @@ public static class ConfiguradorArmario
             if (t != null) Object.DestroyImmediate(t.gameObject);
         }
 
-        RectTransform rect = ConfiguradorCompletar.CrearRect("BotonVolver", canvas, new Vector2(20, 20), new Vector2(190, 42));
+        RectTransform rect = ConfiguradorCompletar.CrearRect("BotonVolver", canvas, new Vector2(20, 20), new Vector2(144, 33));
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;   // abajo a la izquierda
-        rect.anchoredPosition = new Vector2(16, 6);
+        rect.anchoredPosition = new Vector2(40, 0);
         var imagen = rect.gameObject.AddComponent<Image>();
         imagen.sprite = pastilla;
         var boton = rect.gameObject.AddComponent<Button>();
         boton.targetGraphic = imagen;
-        ConfiguradorCompletar.CrearTexto("Texto", rect, "< Volver", Vector2.zero, new Vector2(180, 38), 26, Fuente());
+        ConfiguradorCompletar.CrearTexto("Texto", rect, "< Volver", Vector2.zero, new Vector2(140, 30), 20, Fuente());
         rect.SetAsLastSibling();   // por encima de todo, para que se pueda tocar
         Conectar(boton, ConfiguradorCuentas.Componente<NavegacionUI>(objCanvas).IrAPantallaInicio);
 
