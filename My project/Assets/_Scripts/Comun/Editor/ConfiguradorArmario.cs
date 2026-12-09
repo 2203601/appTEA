@@ -14,6 +14,7 @@ public static class ConfiguradorArmario
     const string EscenaModelo = "Assets/_Scenes/IniciarSesion.unity";
     const string EscenaArmario = "Assets/_Scenes/Armario.unity";
     const string EscenaTienda = "Assets/_Scenes/Tienda.unity";
+    const string EscenaColores = "Assets/_Scenes/ColoresIniciales.unity";
     const string EscenaInicio = "Assets/_Scenes/PantallaInicio.unity";
     const string FondoTienda = "Assets/_Sprites/MEMOCARD/fondomemocard.png";
     const string IconoTienda = "Assets/_Sprites/BOTONES/botones_tienda.png";
@@ -51,6 +52,70 @@ public static class ConfiguradorArmario
         importador.textureCompression = TextureImporterCompression.Uncompressed;
         importador.alphaIsTransparency = true;
         importador.SaveAndReimport();
+    }
+
+    // Escena ColoresIniciales: lo primero que se ve al crear un perfil (fondo, intensidad y color del dino)
+    [MenuItem("appTEA/Dino/Armar pantalla de colores del perfil nuevo")]
+    public static void ArmarColoresIniciales()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if (System.IO.File.Exists(EscenaColores)) AssetDatabase.DeleteAsset(EscenaColores);
+        AssetDatabase.CopyAsset(EscenaModelo, EscenaColores);
+        var escena = EditorSceneManager.OpenScene(EscenaColores);
+        Transform canvas = GameObject.Find("Canvas").transform;
+
+        Object.DestroyImmediate(canvas.GetComponent<FormularioIngreso>());
+        Object.DestroyImmediate(canvas.GetComponent<NavegacionUI>());
+        var recuperar = canvas.GetComponent<RecuperarContrasena>();
+        if (recuperar != null) Object.DestroyImmediate(recuperar);
+
+        Transform campoModelo = ConfiguradorCuentas.Hijo(canvas, "Email");
+        Text titulo = ConfiguradorCuentas.Hijo(canvas, "Text (Legacy)").GetComponent<Text>();
+        titulo.name = "Titulo";
+        titulo.text = "¡Hola!";
+        titulo.rectTransform.anchoredPosition = new Vector2(185, 166);
+        titulo.rectTransform.sizeDelta = new Vector2(360, 46);
+        var sobran = canvas.Cast<Transform>()
+            .Where(t => t != campoModelo && t != titulo.transform && t.name != "Personaje" && t.name != "Fondo").ToList();
+        foreach (Transform t in sobran) Object.DestroyImmediate(t.gameObject);
+        InputField modelo = campoModelo.GetComponent<InputField>();
+
+        var atras = new Button[3];
+        var adelante = new Button[3];
+        var textos = new Text[3];
+        string[] nombres = { "Fondo", "Intensidad", "Dino" };
+        var flecha = new Vector2(34, 34);
+        for (int i = 0; i < nombres.Length; i++)
+        {
+            float y = 105 - i * 46;
+            atras[i] = ConfiguradorCuentas.Boton(canvas, "Anterior" + nombres[i], "<", new Vector2(48, y), flecha, modelo);
+            adelante[i] = ConfiguradorCuentas.Boton(canvas, "Siguiente" + nombres[i], ">", new Vector2(322, y), flecha, modelo);
+            // La opción elegida se muestra en un recuadro como el de los botones
+            Button caja = ConfiguradorCuentas.Boton(canvas, "Opcion" + nombres[i], nombres[i], new Vector2(185, y),
+                new Vector2(228, 34), modelo);
+            textos[i] = caja.GetComponentInChildren<Text>();
+            Object.DestroyImmediate(caja);   // queda solo el recuadro con el texto
+        }
+
+        Button guardar = ConfiguradorCuentas.Boton(canvas, "BotonGuardar", "Guardar", new Vector2(125, -45), new Vector2(110, 34), modelo);
+        Button masTarde = ConfiguradorCuentas.Boton(canvas, "BotonMasTarde", "Más tarde", new Vector2(245, -45), new Vector2(110, 34), modelo);
+        Text mensaje = ConfiguradorCuentas.Mensaje(canvas, new Vector2(185, -92), new Vector2(340, 40));
+        Object.DestroyImmediate(campoModelo.gameObject);
+
+        PantallaColoresIniciales pantalla = canvas.gameObject.AddComponent<PantallaColoresIniciales>();
+        ConfiguradorCompletar.Asignar(pantalla, "titulo", titulo);
+        ConfiguradorCompletar.Asignar(pantalla, "mensaje", mensaje);
+        ConfiguradorCompletar.Asignar(pantalla, "botonGuardar", guardar);
+        ConfiguradorCompletar.Asignar(pantalla, "botonMasTarde", masTarde);
+        ConfiguradorPerfiles.Lista(pantalla, "flechasAtras", atras);
+        ConfiguradorPerfiles.Lista(pantalla, "flechasAdelante", adelante);
+        ConfiguradorPerfiles.Lista(pantalla, "opciones", textos);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        ConfiguradorPerfiles.DarVoz<PantallaColoresIniciales>(EscenaColores);
+        AgregarABuild(EscenaColores);
+        Debug.Log("[Armario] Escena creada: " + EscenaColores);
     }
 
     static void CrearEscena(string ruta, bool esTienda)

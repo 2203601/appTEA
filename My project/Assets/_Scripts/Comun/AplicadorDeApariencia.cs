@@ -16,7 +16,7 @@ public class AplicadorDeApariencia : MonoBehaviour
     Material fondo, boton, dino, resto;
     bool usarFondo, usarDino, usarResto;
     bool hayPrevia;
-    int previaFondo, previaIntensidad;
+    int previaFondo, previaIntensidad, previaDino;
     float proximo;
     bool escenaNueva;
     readonly Dictionary<SpriteRenderer, Material> originales = new Dictionary<SpriteRenderer, Material>();
@@ -38,10 +38,11 @@ public class AplicadorDeApariencia : MonoBehaviour
     }
 
     // Muestra cómo quedarían estos colores mientras el adulto los elige
-    public static void Previsualizar(int fondo, int intensidad)
+    public static void Previsualizar(int fondo, int intensidad, int colorDino = -1)
     {
         if (instancia == null) return;
         instancia.hayPrevia = true;
+        instancia.previaDino = colorDino;
         instancia.previaFondo = fondo;
         instancia.previaIntensidad = intensidad;
         instancia.Actualizar();
@@ -77,7 +78,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         Elegir(out int f, out int i);
         Preparar(Apariencia.Fondos[f], Apariencia.Intensidades[i]);
         usarFondo = f > 0 || i > 0;
-        usarDino = VestidorDelDino.Color > 0 || i > 0;
+        usarDino = ColorDelDino > 0 || i > 0;
         usarResto = i > 0;
 
         foreach (var imagen in FindObjectsByType<Image>(FindObjectsInactive.Include)) Pintar(imagen, imagen.sprite);
@@ -85,6 +86,9 @@ public class AplicadorDeApariencia : MonoBehaviour
         foreach (var dibujo in FindObjectsByType<RawImage>(FindObjectsInactive.Include)) Pintar(dibujo, null);
         foreach (var sprite in FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include)) Pintar(sprite);
     }
+
+    // El de la vista previa, si se está eligiendo; si no, el del perfil elegido
+    int ColorDelDino => hayPrevia && previaDino >= 0 ? previaDino : VestidorDelDino.Color;
 
     // Los del perfil elegido por la familia; en las demás cuentas y sin sesión, los originales
     void Elegir(out int f, out int i)
@@ -120,7 +124,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         Teñir(fondo, f, MezclaDelFondo);
         Teñir(boton, f, MezclaDelBoton);
 
-        Armario.ColorDino color = Armario.Colores[VestidorDelDino.Color];
+        Armario.ColorDino color = Armario.Colores[ColorDelDino];
         dino.SetFloat("_TonoDino", color.Tono);
         dino.SetFloat("_SatDino", color.Saturacion);
         dino.SetFloat("_LuzDino", color.Luz);

@@ -46,6 +46,16 @@ public static class ServicioPerfiles
         alTerminar(problema);
     }
 
+    // Guarda el color del dino (y lo que tiene puesto). alTerminar recibe null si se guardó, o el mensaje de error
+    public static IEnumerator GuardarApariencia(string perfilId, string apariencia, Action<string> alTerminar)
+    {
+        string problema = null;
+        yield return Pedir("PATCH", sesion => ContratoPerfiles.RutaModificar(perfilId),
+            sesion => Armario.CuerpoApariencia(apariencia),
+            (filas, error) => problema = error ?? Fallo(filas));
+        alTerminar(problema);
+    }
+
     // alTerminar recibe null si se eliminó, o el mensaje de error
     public static IEnumerator Eliminar(string perfilId, Action<string> alTerminar)
     {
