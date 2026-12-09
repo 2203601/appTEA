@@ -264,6 +264,52 @@ public static class ConfiguradorArmario
         return null;
     }
 
+    // Tarjetas del carrusel: una pastel por juego, título oscuro que se ajusta, y ícono para los que no tenían
+    [MenuItem("appTEA/Dino/Mejorar tarjetas del carrusel")]
+    public static void MejorarTarjetas()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Tarjetas" }))
+            Preparar(AssetDatabase.GUIDToAssetPath(guid));
+        Preparar("Assets/_Sprites/BOTONES/icono_linea.png");
+        Preparar("Assets/_Sprites/BOTONES/icono_completar.png");
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/General/PrefabJuego.prefab");
+        if (prefab == null) { Debug.LogError("[Menu] Falta PrefabJuego."); return; }
+        foreach (Text texto in prefab.GetComponentsInChildren<Text>(true))
+        {
+            texto.color = new Color(0.1f, 0.1f, 0.2f);
+            texto.alignment = TextAnchor.MiddleCenter;
+            texto.resizeTextForBestFit = true;
+            texto.resizeTextMinSize = 14;
+            texto.resizeTextMaxSize = 26;
+            var rect = (RectTransform)texto.transform;
+            rect.sizeDelta = new Vector2(190, 78);
+        }
+        // Íconos más chicos: entran en el círculo claro con aire alrededor
+        foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
+            if (t.name == "Icono")
+            {
+                var rectIcono = (RectTransform)t;
+                rectIcono.sizeDelta = new Vector2(92, 92);
+                rectIcono.anchoredPosition = new Vector2(rectIcono.anchoredPosition.x, -50);   // sobre el círculo, que bajó 12
+            }
+        EditorUtility.SetDirty(prefab);
+
+        foreach (var (juego, icono) in new[] { ("Juegos/Linea", "icono_linea"), ("Juegos/Completar", "icono_completar") })
+        {
+            var datos = Resources.Load<GameData>(juego);
+            Sprite dibujo = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Sprites/BOTONES/" + icono + ".png");
+            if (datos == null || dibujo == null) { Debug.LogWarning("[Menu] No pude poner el ícono de " + juego); continue; }
+            datos.icono = dibujo;
+            EditorUtility.SetDirty(datos);
+        }
+        var piezas = Resources.Load<GameData>("Juegos/EncajarPiezas");
+        if (piezas != null) { piezas.escalaIcono = 0.7f; EditorUtility.SetDirty(piezas); }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[Menu] Tarjetas del carrusel mejoradas.");
+    }
+
     // La ventana quedó con degradé y sin dibujos: saca los que se hayan agregado antes
     static void QuitarDecoracion()
     {

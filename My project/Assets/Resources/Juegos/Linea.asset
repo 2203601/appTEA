@@ -15,7 +15,8 @@ MonoBehaviour:
   gameId: linea
   titulo: "Escribir siguiendo la l\xEDnea"
   descripcion: "Segu\xED la l\xEDnea con el dedo"
-  icono: {fileID: 0}
+  icono: {fileID: 21300000, guid: d4f6c2ea42b3b4d37822cf5f8abcbfa9, type: 3}
+  escalaIcono: 1
   colorTema: {r: 1, g: 1, b: 1, a: 1}
   tieneTematica: 0
   tematicas: []

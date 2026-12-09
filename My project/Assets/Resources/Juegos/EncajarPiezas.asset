@@ -16,6 +16,7 @@ MonoBehaviour:
   titulo: Encajar Piezas
   descripcion: Busca Los Pares !
   icono: {fileID: 1390731273, guid: 1cc1a8805158444be9079d6ca3002ede, type: 3}
+  escalaIcono: 0.7
   colorTema: {r: 0, g: 0, b: 0, a: 1}
   tieneTematica: 0
   tematicas: []
