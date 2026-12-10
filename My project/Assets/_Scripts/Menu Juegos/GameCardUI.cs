@@ -29,8 +29,18 @@ public class GameCardUI : MonoBehaviour
         modal = modalRef;
 
         if (titulo != null) titulo.text = data.titulo;
-        if (fondo != null) fondo.color = data.colorTema;
-        if (icono != null) icono.sprite = data.icono;
+        if (fondo != null)
+        {
+            // Tarjeta pastel propia de cada juego (Resources/Tarjetas/<id>.png); si falta, queda como antes
+            Sprite tarjeta = Resources.Load<Sprite>("Tarjetas/" + data.gameId.ToLowerInvariant());
+            if (tarjeta != null) { fondo.sprite = tarjeta; fondo.color = Color.white; }
+            else fondo.color = data.colorTema;
+        }
+        if (icono != null)
+        {
+            icono.sprite = data.icono;
+            icono.rectTransform.localScale = Vector3.one * (data.escalaIcono > 0 ? data.escalaIcono : 1f);
+        }
 
 
         boton.onClick.RemoveAllListeners();

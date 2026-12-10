@@ -27,6 +27,7 @@ public class GameData : ScriptableObject
     public string titulo;          // ej: "Memoria"
     [TextArea] public string descripcion; // ej: "Encuentra los pares"
     public Sprite icono;
+    [Tooltip("Tamaño del ícono en la tarjeta (1 = normal)")] public float escalaIcono = 1f;
     public Color colorTema = Color.white;
 
     [Header("Temática (opcional, no todos los juegos la usan)")]

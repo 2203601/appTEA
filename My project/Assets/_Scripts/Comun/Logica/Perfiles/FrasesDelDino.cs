@@ -15,6 +15,12 @@ public static class FrasesDelDino
         "¡Vamos a divertirnos!",
     };
 
+    // Al iniciar sesión todavía no se sabe quién juega: saludo general, para el adulto y el niño
+    static readonly string[] AlIniciarSesion =
+    {
+        "¡Hola! ¡Qué bueno verte!", "¡Te estaba esperando!", "¡Entrá y jugamos juntos!", "¡Hola! ¿Jugamos un ratito?",
+    };
+
     static readonly string[] EnElMenu =
     {
         "¿A qué jugamos hoy?", "¡Elegí el que quieras!", "¡Todos son divertidos!", "¡Yo juego con vos!",
@@ -56,6 +62,8 @@ public static class FrasesDelDino
     }
 
     public static string Menu(int numero) => Elegir(EnElMenu, numero);
+
+    public static string Sesion(int numero) => Elegir(AlIniciarSesion, numero);
 
     public static string Terminar(int numero) => Elegir(AlTerminar, numero);
 }
