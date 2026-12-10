@@ -132,6 +132,30 @@ public static class ConfiguradorArmario
         Debug.Log("[Perfiles] Botones de la lista mejorados.");
     }
 
+    // El dino de iniciar sesión también saluda (globo del tamaño normal: la pantalla es de 800×600)
+    [MenuItem("appTEA/Dino/Agregar saludo del dino en iniciar sesion")]
+    public static void AgregarSaludoSesion()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        const string ruta = "Assets/_Scenes/IniciarSesion.unity";
+        var escena = EditorSceneManager.OpenScene(ruta);
+        GameObject canvas = GameObject.Find("Canvas");
+        if (canvas == null || canvas.transform.Find("Personaje") == null)
+        {
+            Debug.LogError("[Dino] En IniciarSesion no encontré el Canvas con el dino (Personaje).");
+            return;
+        }
+        var saludo = ConfiguradorCuentas.Componente<SaludoDelDino>(canvas);
+        var datos = new SerializedObject(saludo);
+        datos.FindProperty("esSesion").boolValue = true;
+        datos.FindProperty("esMenu").boolValue = false;
+        datos.ApplyModifiedProperties();
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        ConfiguradorPerfiles.DarVoz<SaludoDelDino>(ruta);
+        Debug.Log("[Dino] Listo: el dino saluda en iniciar sesión.");
+    }
+
     // Ventana de dificultad: panel pastel redondeado (se tiñe con el color de la pantalla) en vez del gris con marco negro
     [MenuItem("appTEA/Dino/Mejorar ventana de dificultad")]
     public static void MejorarVentanaDeDificultad()

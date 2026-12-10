@@ -12,6 +12,7 @@ public class FrasesDelDinoTests
             Assert.IsNotEmpty(FrasesDelDino.Inicio("Nube", i));
             Assert.IsNotEmpty(FrasesDelDino.Inicio("", i));
             Assert.IsNotEmpty(FrasesDelDino.Menu(i));
+            Assert.IsNotEmpty(FrasesDelDino.Sesion(i));
             Assert.IsNotEmpty(FrasesDelDino.Terminar(i));
         }
     }
