@@ -120,4 +120,12 @@ public class PerfilesTests
         // Un id raro no puede agregar otros filtros a la ruta
         StringAssert.DoesNotContain("&", ContratoPerfiles.RutaModificar("p1&user_id=eq.u2"));
     }
+
+    [Test]
+    public void HayUnMaximoDePerfilesPorCuenta()
+    {
+        Assert.IsNull(ContratoPerfiles.ValidarCantidad(0));
+        Assert.IsNull(ContratoPerfiles.ValidarCantidad(ContratoPerfiles.MaximoPerfiles - 1));
+        StringAssert.Contains("máximo", ContratoPerfiles.ValidarCantidad(ContratoPerfiles.MaximoPerfiles));
+    }
 }

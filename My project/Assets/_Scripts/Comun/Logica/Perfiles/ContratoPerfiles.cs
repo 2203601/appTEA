@@ -9,6 +9,11 @@ public static class ContratoPerfiles
     public const int EdadMaxima = 10;
     public const int EdadMaximaAlEditar = 18;   // el perfil sigue sirviendo después de los 10 años
     public const int LargoMaximoNombre = 40;
+    public const int MaximoPerfiles = 5;   // por cuenta; es lo que entra en la lista sin achicar demasiado los botones
+
+    // null si se puede crear otro perfil, o el mensaje para mostrar
+    public static string ValidarCantidad(int perfilesActuales) =>
+        perfilesActuales >= MaximoPerfiles ? "Llegaste al máximo de " + MaximoPerfiles + " perfiles." : null;
 
     public const string RutaCrear = "/rest/v1/profiles";
 

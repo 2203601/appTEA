@@ -66,7 +66,17 @@ public class PantallaPerfiles : MonoBehaviour
         entrada = Adulto.Entrada;
         Adulto.Entrada = Adulto.EntradaAPerfiles.Elegir;
 
-        botonAgregar.onClick.AddListener(() => MostrarFormulario(null));
+        botonAgregar.onClick.AddListener(() =>
+        {
+            string limite = ContratoPerfiles.ValidarCantidad(perfiles?.Length ?? 0);
+            if (limite != null)
+            {
+                mensaje.text = limite;
+                Decir("¡Ya somos un montón!");
+                return;
+            }
+            MostrarFormulario(null);
+        });
         botonVolver.onClick.AddListener(Volver);
         botonGuardar.onClick.AddListener(Guardar);
         botonCancelar.onClick.AddListener(() => MostrarLista());
@@ -114,6 +124,7 @@ public class PantallaPerfiles : MonoBehaviour
                 AparienciaElegida.Recordar(perfil);
                 VestidorDelDino.Guardar(perfil.id, perfil.pet_appearance);
                 VestidorDelDino.GuardarNombre(perfil.id, perfil.pet_name);
+                CumpleDelPerfil.Guardar(perfil);
             }
             AplicadorDeApariencia.Refrescar();
             hayPerfiles = perfiles.Length > 0;
@@ -186,6 +197,31 @@ public class PantallaPerfiles : MonoBehaviour
             if (hijo != plantilla.transform) Destroy(hijo.gameObject);
         if (entrada != Adulto.EntradaAPerfiles.Personalizar)
             for (int i = 0; i < perfiles.Length; i++) AgregarBoton(perfiles[i], i);
+        AjustarAlto();
+    }
+
+    // Con muchos perfiles, los botones se achican para entrar en la lista y no tapar Agregar ni Volver
+    void AjustarAlto()
+    {
+        var disposicion = lista.GetComponent<VerticalLayoutGroup>();
+        float alto = ((RectTransform)lista).rect.height;
+        int cantidad = 0;
+        foreach (Transform hijo in lista)
+            if (hijo != plantilla.transform && hijo.gameObject.activeSelf) cantidad++;
+        if (disposicion == null || cantidad == 0 || alto <= 0) return;
+
+        var modelo = plantilla.GetComponent<LayoutElement>();
+        float normal = modelo != null && modelo.preferredHeight > 0 ? modelo.preferredHeight : 32f;
+        float espacio = cantidad > 4 ? 4f : 8f;
+        float fila = Mathf.Min(normal, (alto - espacio * (cantidad - 1)) / cantidad);
+        disposicion.spacing = espacio;
+        foreach (Transform hijo in lista)
+        {
+            if (hijo == plantilla.transform) continue;
+            var medida = hijo.GetComponent<LayoutElement>() ?? hijo.gameObject.AddComponent<LayoutElement>();
+            medida.minHeight = Mathf.Min(medida.minHeight, fila);
+            medida.preferredHeight = fila;
+        }
     }
 
     void Volver()
@@ -221,6 +257,11 @@ public class PantallaPerfiles : MonoBehaviour
 
     void Guardar()
     {
+        if (enEdicion == null && ContratoPerfiles.ValidarCantidad(perfiles?.Length ?? 0) is string limite)
+        {
+            mensaje.text = limite;
+            return;
+        }
         string problema = ContratoPerfiles.Validar(nombre.text, apellido != null ? apellido.text : "", nacimiento.Texto, dni.text,
             DateTime.Today, enEdicion == null);
         if (problema != null)

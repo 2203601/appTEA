@@ -837,6 +837,22 @@ public static class ConfiguradorArmario
         Debug.Log("[Reportes] Listo: nuevo diseño del reporte.");
     }
 
+    // Cumpleaños: agrega el confeti a la pantalla de inicio y lo conecta al saludo del dino. No mueve nada más.
+    [MenuItem("appTEA/Dino/Agregar cumpleanos en el inicio")]
+    public static void AgregarCumpleanos()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/PantallaInicio.unity");
+        var saludo = Object.FindFirstObjectByType<SaludoDelDino>(FindObjectsInactive.Include);
+        if (saludo == null) { Debug.LogError("[Cumple] La pantalla de inicio no tiene el saludo del dino."); return; }
+        GameObject viejo = GameObject.Find("Confeti");
+        if (viejo != null) Object.DestroyImmediate(viejo);
+        ConfiguradorCompletar.Asignar(saludo, "confeti", ConfiguradorLinea.CrearConfeti());
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Cumple] Listo: confeti en la pantalla de inicio.");
+    }
+
     // Ventana de dificultad: panel pastel redondeado (se tiñe con el color de la pantalla) en vez del gris con marco negro
     [MenuItem("appTEA/Dino/Mejorar ventana de dificultad")]
     public static void MejorarVentanaDeDificultad()
