@@ -23,6 +23,7 @@ public class DatosReporte
     public string observations;
     public string generated_by;   // el profesional que lo generó
     public bool shared;           // la familia lo ve solo si está compartido
+    public string generated_at;
 }
 
 // Un juego de un reporte guardado (tabla report_games)
@@ -140,7 +141,7 @@ public static class Reportes
     public static string TextoJuego(IList<Participacion> delJuego, Guid juego)
     {
         ResumenReporte r = Resumir(delJuego);
-        string primera = Cantidad(r.Partidas) + " (" + r.Completadas + " completadas)  ·  Tiempo: " +
+        string primera = Cantidad(r.Partidas) + " (" + r.Completadas + (r.Completadas == 1 ? " completada" : " completadas") + ")  ·  Tiempo: " +
                          FormatoPanel.Duracion(r.TiempoSeg);
 
         var completas = delJuego.Where(p => p.game_sessions.completed).ToList();

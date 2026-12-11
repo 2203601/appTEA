@@ -18,6 +18,7 @@ public class PanelReportes : MonoBehaviour
     [SerializeField] private Button botonAnterior;
     [SerializeField] private Button botonSiguiente;
     [SerializeField] private Button botonAtras;
+    [SerializeField] private Button botonCopia;        // solo profesionales: exportar sus reportes y observaciones
 
     [Header("Nuevo")]
     [SerializeField] private GameObject panelNuevo;
@@ -46,6 +47,12 @@ public class PanelReportes : MonoBehaviour
     [SerializeField] private Button botonCerrar;
     [SerializeField] private Button botonCompartir;
     [SerializeField] private Button botonComoSeMide;
+    [SerializeField] private Button botonPdf;          // descargar el reporte que se está viendo
+    [SerializeField] private Button botonObservacion;  // abre la pestaña de la observación
+
+    [Header("Observación (pestaña aparte)")]
+    [SerializeField] private GameObject panelObservacion;
+    [SerializeField] private Button botonListoObservacion;
     [SerializeField] private Color colorBarras = new Color(0.37f, 0.61f, 0.55f);   // verde azulado, la gama del fondo
 
     [Header("Cómo se mide")]
@@ -75,8 +82,11 @@ public class PanelReportes : MonoBehaviour
     bool nuevo;                        // todavía no se guardó
     readonly HashSet<Guid> elegidos = new HashSet<Guid>();   // los juegos que el profesional quiere en el reporte
 
-    public void Abrir(Guid perfilId, bool profesional, Action alVolver)
+    string nombrePaciente = "";
+
+    public void Abrir(Guid perfilId, bool profesional, Action alVolver, string paciente = null)
     {
+        if (paciente != null) nombrePaciente = paciente;
         perfil = perfilId;
         esProfesional = profesional;
         volver = alVolver;
@@ -91,6 +101,7 @@ public class PanelReportes : MonoBehaviour
 
         botonAtras.onClick.AddListener(() => { pedido++; mensaje.text = ""; volver(); });
         botonNuevo.onClick.AddListener(MostrarNuevo);
+        if (botonCopia != null) botonCopia.onClick.AddListener(() => StartCoroutine(ExportarCopia()));
         botonAnterior.onClick.AddListener(() => MostrarLista(pagina - 1));
         botonSiguiente.onClick.AddListener(() => MostrarLista(pagina + 1));
         for (int i = 0; i < filas.Length; i++)
@@ -117,6 +128,12 @@ public class PanelReportes : MonoBehaviour
             Dibujar();
         });
         botonGuardar.onClick.AddListener(() => StartCoroutine(Guardar()));
+        if (botonPdf != null) botonPdf.onClick.AddListener(DescargarPdf);
+        if (ConPestana)
+        {
+            botonObservacion.onClick.AddListener(() => PestanaObservacion(true));
+            botonListoObservacion.onClick.AddListener(() => PestanaObservacion(false));
+        }
         botonCompartir.onClick.AddListener(() => StartCoroutine(Compartir()));
         botonComoSeMide.onClick.AddListener(() => MostrarAyuda(panelVer, ExplicacionMetricas.PaginaDe(juegos[juego])));
         botonComoFunciona.onClick.AddListener(() => MostrarAyuda(panelNuevo, 0));
@@ -143,6 +160,33 @@ public class PanelReportes : MonoBehaviour
         panelNuevo.SetActive(panel == panelNuevo);
         panelVer.SetActive(panel == panelVer);
         panelAyuda.SetActive(false);
+        if (ConPestana) panelObservacion.SetActive(false);
+    }
+
+    // La observación va en su propia pestaña, para no cargar la pantalla del reporte
+    bool ConPestana => panelObservacion != null && botonObservacion != null && botonListoObservacion != null;
+
+    void PestanaObservacion(bool abrir)
+    {
+        panelObservacion.SetActive(abrir);
+        panelVer.SetActive(!abrir);
+        mensaje.text = "";
+        if (abrir && nuevo) observaciones.Select();
+        else { BotonDeObservacion(); Dibujar(); }
+    }
+
+    string Observacion => nuevo ? observaciones.text : actual?.observations;
+
+    string TextoNota(string observacion) => string.IsNullOrWhiteSpace(observacion) ? ""
+        : ConPestana ? observacion.Trim() : "Observación: " + observacion.Trim();
+
+    // Nuevo: "Agregar observación" o "Editar observación". Guardado: "Ver observación", solo si tiene.
+    void BotonDeObservacion()
+    {
+        if (!ConPestana) return;
+        bool escrita = !string.IsNullOrWhiteSpace(Observacion);
+        botonObservacion.gameObject.SetActive(nuevo || escrita);
+        Escribir(botonObservacion, nuevo ? (escrita ? "Editar observación" : "Agregar observación") : "Ver observación");
     }
 
     // Cómo se mide: lo general y cada juego, una página por vez
@@ -167,6 +211,7 @@ public class PanelReportes : MonoBehaviour
         reportes = new DatosReporte[0];
         foreach (Button fila in filas) fila.gameObject.SetActive(false);
         botonNuevo.gameObject.SetActive(esProfesional);
+        if (botonCopia != null) botonCopia.gameObject.SetActive(esProfesional);
         botonAnterior.gameObject.SetActive(false);
         botonSiguiente.gameObject.SetActive(false);
         mensaje.text = "Cargando...";
@@ -198,6 +243,35 @@ public class PanelReportes : MonoBehaviour
         botonSiguiente.gameObject.SetActive(reportes.Length > filas.Length);
         mensaje.text = reportes.Length > 0 ? ""
             : esProfesional ? "Todavía no hay reportes guardados." : "Todavía no hay reportes compartidos.";
+    }
+
+    // Copia para el profesional: sus reportes y observaciones de este paciente. La puede exportar cuando quiera,
+    // porque si la familia elimina el perfil, se borra todo en el momento.
+    IEnumerator ExportarCopia()
+    {
+        if (trabajando) yield break;
+        trabajando = true;
+        botonCopia.interactable = false;
+        mensaje.text = "Armando la copia...";
+        int enviado = pedido;
+        if (profesionalId == null) yield return BuscarProfesional();
+
+        int codigo = 0;
+        string texto = "";
+        if (profesionalId != null)
+            yield return PedidoSupabase.Enviar(Egreso.RutaReportesDelProfesional(perfil.ToString(), profesionalId), null,
+                (c, t) => { codigo = c; texto = t; });
+        trabajando = false;
+        botonCopia.interactable = true;
+        if (enviado != pedido) yield break;
+        if (profesionalId == null || !PedidoSupabase.Exito(codigo))
+        {
+            mensaje.text = ContratoPerfiles.MensajeDeError(codigo);
+            yield break;
+        }
+        DatosReporte[] suyos = PedidoSupabase.LeerLista<ListaDeReportes>(texto).items ?? new DatosReporte[0];
+        byte[] copia = Egreso.PdfCopia(nombrePaciente, suyos, DateTime.Today);
+        mensaje.text = Exportar.Entregar(Egreso.NombreArchivo("copia", nombrePaciente, DateTime.Today), copia);
     }
 
     IEnumerator BuscarProfesional()
@@ -335,8 +409,8 @@ public class PanelReportes : MonoBehaviour
             botonComoSeMide.gameObject.SetActive(esProfesional);
             actual = guardado;
             BotonDeCompartir();
-            nota.text = nuevo || string.IsNullOrWhiteSpace(guardado.observations)
-                ? "" : "Observación: " + guardado.observations;
+            nota.text = nuevo ? "" : TextoNota(guardado.observations);
+            BotonDeObservacion();
             Dibujar();
         }));
     }
@@ -361,6 +435,14 @@ public class PanelReportes : MonoBehaviour
         ultima.text = serie.Count > 1 ? GraficoDeBarras.FechaCorta(serie[serie.Count - 1].Fecha) : "";
         comparacion.supportRichText = true;
         comparacion.text = serie.Count == 0 ? "" : TextoLindo.Renglones(Evolucion.Comparar(serie, elegida.Unidad));
+    }
+
+    // El reporte que se está viendo, con los juegos elegidos, como PDF
+    void DescargarPdf()
+    {
+        if (partidas == null || partidas.Length == 0) return;
+        byte[] pdf = Egreso.PdfReporte(nombrePaciente, inicio, fin, partidas, Observacion, TimeZoneInfo.Local);
+        mensaje.text = Exportar.Entregar(Egreso.NombreArchivo("reporte", nombrePaciente, fin), pdf);
     }
 
     IEnumerator Guardar()
@@ -406,9 +488,11 @@ public class PanelReportes : MonoBehaviour
         nuevo = false;
         botonGuardar.gameObject.SetActive(false);
         observaciones.gameObject.SetActive(false);
-        nota.text = string.IsNullOrWhiteSpace(observaciones.text) ? "" : "Observación: " + observaciones.text.Trim();
+        nota.text = TextoNota(observaciones.text);
         pagina = 0;
         actual = creado;
+        if (actual != null && string.IsNullOrEmpty(actual.observations)) actual.observations = observaciones.text.Trim();
+        BotonDeObservacion();
         BotonDeCompartir();
         mensaje.text = "Reporte guardado.";
     }

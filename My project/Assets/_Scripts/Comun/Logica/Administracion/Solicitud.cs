@@ -62,4 +62,5 @@ public class Estadisticas
     public int rejected;
     public int suspended;
     public int profiles;
+    public int deleted_profiles;   // solo se registra la fecha del borrado, sin datos del niño
 }

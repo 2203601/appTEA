@@ -110,6 +110,9 @@ public class AdministracionTests
         StringAssert.Contains("Usuarios: 10", texto);
         StringAssert.Contains("Familias: 6", texto);
         StringAssert.Contains("pendientes 1", texto);
+        StringAssert.DoesNotContain("eliminados", texto);
+        StringAssert.Contains("Perfiles de niños: 8 (eliminados 2)", ContratoAdministracion.TextoEstadisticas(new Estadisticas
+            { profiles = 8, deleted_profiles = 2 }));
     }
 
     [Test]
