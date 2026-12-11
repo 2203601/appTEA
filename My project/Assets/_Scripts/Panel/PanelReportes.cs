@@ -26,10 +26,12 @@ public class PanelReportes : MonoBehaviour
     [SerializeField] private Button botonGenerar;
     [SerializeField] private Button botonCancelar;
     [SerializeField] private Button botonComoFunciona;
+    [SerializeField] private Button[] botonesJuegos;   // uno por juego, en el orden de Reportes.Elegibles
 
     [Header("Reporte")]
     [SerializeField] private GameObject panelVer;
     [SerializeField] private Text resumen;
+    [SerializeField] private Text[] cifras;            // partidas, tiempo y aciertos, grandes arriba
     [SerializeField] private Button botonJuego;
     [SerializeField] private Button botonMetrica;
     [SerializeField] private Text datos;
@@ -44,7 +46,7 @@ public class PanelReportes : MonoBehaviour
     [SerializeField] private Button botonCerrar;
     [SerializeField] private Button botonCompartir;
     [SerializeField] private Button botonComoSeMide;
-    [SerializeField] private Color colorBarras = new Color(0.15f, 0.40f, 0.85f);
+    [SerializeField] private Color colorBarras = new Color(0.37f, 0.61f, 0.55f);   // verde azulado, la gama del fondo
 
     [Header("Cómo se mide")]
     [SerializeField] private GameObject panelAyuda;
@@ -71,6 +73,7 @@ public class PanelReportes : MonoBehaviour
     List<Guid> juegos;
     int juego, metrica;
     bool nuevo;                        // todavía no se guardó
+    readonly HashSet<Guid> elegidos = new HashSet<Guid>();   // los juegos que el profesional quiere en el reporte
 
     public void Abrir(Guid perfilId, bool profesional, Action alVolver)
     {
@@ -96,6 +99,16 @@ public class PanelReportes : MonoBehaviour
             filas[i].onClick.AddListener(() => AbrirGuardado(fila));
         }
         botonCancelar.onClick.AddListener(() => MostrarLista(0));
+        if (botonesJuegos != null)
+            for (int i = 0; i < botonesJuegos.Length && i < Reportes.Elegibles.Count; i++)
+            {
+                Guid id = Reportes.Elegibles[i];
+                botonesJuegos[i].onClick.AddListener(() =>
+                {
+                    if (!elegidos.Remove(id)) elegidos.Add(id);
+                    PintarJuegos();
+                });
+            }
         botonGenerar.onClick.AddListener(Generar);
         botonJuego.onClick.AddListener(() => { juego = (juego + 1) % juegos.Count; metrica = 0; Dibujar(); });
         botonMetrica.onClick.AddListener(() =>
@@ -140,7 +153,8 @@ public class PanelReportes : MonoBehaviour
         paginaAyuda = pagina;
         origen.SetActive(false);
         panelAyuda.SetActive(true);
-        ayuda.text = ConTitulo(ExplicacionMetricas.Pagina(pagina));
+        ayuda.supportRichText = true;
+        ayuda.text = TextoLindo.Explicacion(ExplicacionMetricas.Pagina(pagina));
         ayuda.GetComponentInParent<ScrollRect>().StopMovement();
         ((RectTransform)ayuda.transform).anchoredPosition = Vector2.zero;   // cada página arranca arriba
         Escribir(botonOtraAyuda, "Siguiente (" + (pagina + 1) + " de " + ExplicacionMetricas.Paginas + ")");
@@ -202,7 +216,10 @@ public class PanelReportes : MonoBehaviour
     {
         bool volviendo = panelVer.activeSelf;
         Mostrar(panelNuevo);
-        if (volviendo) return;          // se mantienen las fechas que estaban elegidas
+        if (volviendo) return;          // se mantienen las fechas y los juegos que estaban elegidos
+        elegidos.Clear();
+        foreach (Guid id in Reportes.Elegibles) elegidos.Add(id);   // por defecto, todos
+        PintarJuegos();
         DateTime hoy = DateTime.Today;
         int[] años = { hoy.Year, hoy.Year - 1, hoy.Year - 2 };
         desde.UsarAños(años);
@@ -212,15 +229,36 @@ public class PanelReportes : MonoBehaviour
         hasta.Poner(ContratoPerfiles.TextoFecha(hoy.Day, hoy.Month, hoy.Year));
     }
 
+    // Elegido: pastilla llena; sin elegir: apagada
+    void PintarJuegos()
+    {
+        if (botonesJuegos == null) return;
+        for (int i = 0; i < botonesJuegos.Length && i < Reportes.Elegibles.Count; i++)
+        {
+            Guid id = Reportes.Elegibles[i];
+            bool si = elegidos.Contains(id);
+            var fondo = botonesJuegos[i].GetComponent<Image>();
+            if (fondo != null) fondo.color = si ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            Transform tilde = botonesJuegos[i].transform.Find("Casilla/Tilde");
+            if (tilde != null) tilde.gameObject.SetActive(si);
+            Text texto = botonesJuegos[i].GetComponentInChildren<Text>();
+            if (texto != null)
+            {
+                texto.text = FormatoPanel.NombreJuego(id.ToString());
+                texto.color = si ? new Color(0.1f, 0.18f, 0.15f) : new Color(0.1f, 0.18f, 0.15f, 0.55f);
+            }
+        }
+    }
+
     void Generar()
     {
-        string problema = Reportes.Validar(desde.Texto, hasta.Texto, DateTime.Today);
+        string problema = Reportes.ValidarJuegos(elegidos) ?? Reportes.Validar(desde.Texto, hasta.Texto, DateTime.Today);
         if (problema != null)
         {
             mensaje.text = problema;
             return;
         }
-        Pedir(ContratoPerfiles.LeerFecha(desde.Texto).Value, ContratoPerfiles.LeerFecha(hasta.Texto).Value, null);
+        Pedir(ContratoPerfiles.LeerFecha(desde.Texto).Value, ContratoPerfiles.LeerFecha(hasta.Texto).Value, null, elegidos);
     }
 
     void AbrirGuardado(int fila)
@@ -228,11 +266,24 @@ public class PanelReportes : MonoBehaviour
         if (fila >= reportes.Length) return;
         DateTime? d = ContratoPerfiles.LeerFechaDeLaBase(reportes[fila].date_from);
         DateTime? h = ContratoPerfiles.LeerFechaDeLaBase(reportes[fila].date_to);
-        if (d != null && h != null) Pedir(d.Value, h.Value, reportes[fila]);
+        if (d != null && h != null) StartCoroutine(AbrirConSusJuegos(d.Value, h.Value, reportes[fila]));
+    }
+
+    // Un reporte guardado muestra solo los juegos que se eligieron al generarlo (los viejos, todos)
+    IEnumerator AbrirConSusJuegos(DateTime d, DateTime h, DatosReporte guardado)
+    {
+        mensaje.text = "Cargando...";
+        int codigo = 0;
+        string texto = "";
+        yield return PedidoSupabase.Enviar(ContratoReportes.RutaJuegosDe(guardado.id), null, (c, t) => { codigo = c; texto = t; });
+        var suyos = PedidoSupabase.Exito(codigo)
+            ? ContratoReportes.LeerJuegos(PedidoSupabase.LeerLista<ListaDeJuegosDelReporte>(texto))
+            : new List<Guid>();
+        Pedir(d, h, guardado, suyos);
     }
 
     // Trae las partidas del período; con "guardado" en null es un reporte nuevo
-    void Pedir(DateTime d, DateTime h, DatosReporte guardado)
+    void Pedir(DateTime d, DateTime h, DatosReporte guardado, ICollection<Guid> soloEstos)
     {
         mensaje.text = "Cargando...";
         int enviado = ++pedido;
@@ -251,6 +302,12 @@ public class PanelReportes : MonoBehaviour
                 mensaje.text = "No hay partidas en ese período.";
                 return;
             }
+            recibidas = Reportes.Filtrar(recibidas, soloEstos);
+            if (recibidas.Length == 0)
+            {
+                mensaje.text = "No hay partidas de esos juegos en ese período.";
+                return;
+            }
             if (recibidas.Length >= ContratoReportes.MaximoPartidas)
             {
                 mensaje.text = "Son demasiadas partidas: elegí un período más corto.";
@@ -264,7 +321,14 @@ public class PanelReportes : MonoBehaviour
             nuevo = guardado == null;
 
             Mostrar(panelVer);
-            resumen.text = Reportes.TextoResumen(inicio, fin, Reportes.Resumir(partidas));
+            ResumenReporte totales = Reportes.Resumir(partidas);
+            bool conCifras = cifras != null && cifras.Length == 3;
+            resumen.text = conCifras ? Reportes.TextoPeriodo(inicio, fin) : Reportes.TextoResumen(inicio, fin, totales);
+            if (conCifras)
+            {
+                string[] valores = Reportes.Cifras(totales);
+                for (int i = 0; i < 3; i++) { cifras[i].supportRichText = true; cifras[i].text = valores[i]; }
+            }
             observaciones.text = "";
             observaciones.gameObject.SetActive(nuevo);
             botonGuardar.gameObject.SetActive(nuevo);
@@ -287,14 +351,16 @@ public class PanelReportes : MonoBehaviour
         Escribir(botonJuego, "Juego: " + FormatoPanel.NombreJuego(id.ToString()) +
                              " (" + (juego + 1) + " de " + juegos.Count + ")");
         Escribir(botonMetrica, "Ver: " + elegida.Nombre);
-        datos.text = Reportes.TextoJuego(delJuego, id);
+        datos.supportRichText = true;
+        datos.text = TextoLindo.Detalle(Reportes.TextoJuego(delJuego, id));
 
         List<Punto> serie = Evolucion.Serie(delJuego.Where(p => p.game_sessions.completed), elegida.Clave);
         double tope = GraficoDeBarras.Dibujar(grafico, serie, colorBarras);
         maximo.text = serie.Count == 0 ? "" : FormatoPanel.Numero(tope);
         primera.text = serie.Count == 0 ? "" : GraficoDeBarras.FechaCorta(serie[0].Fecha);
         ultima.text = serie.Count > 1 ? GraficoDeBarras.FechaCorta(serie[serie.Count - 1].Fecha) : "";
-        comparacion.text = serie.Count == 0 ? "" : Evolucion.Comparar(serie, elegida.Unidad);
+        comparacion.supportRichText = true;
+        comparacion.text = serie.Count == 0 ? "" : TextoLindo.Renglones(Evolucion.Comparar(serie, elegida.Unidad));
     }
 
     IEnumerator Guardar()
@@ -383,12 +449,5 @@ public class PanelReportes : MonoBehaviour
     }
 
     // La primera línea es el título (en negrita) y cada punto queda separado del anterior
-    static string ConTitulo(string texto)
-    {
-        texto = texto.Replace("\n", "\n\n");
-        int fin = texto.IndexOf('\n');
-        return fin < 0 ? texto : "<b>" + texto.Substring(0, fin) + "</b>" + texto.Substring(fin);
-    }
-
     static void Escribir(Button boton, string texto) => boton.GetComponentInChildren<Text>().text = texto;
 }

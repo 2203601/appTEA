@@ -14,6 +14,7 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
     [SerializeField] private GameObject globo;
     [SerializeField] private Text texto;
     [SerializeField] private Sprite[] sonriendo;
+    [SerializeField] private bool esAmancay;   // pantalla de profesionales: al tocarlo da consejos sobre la app
 
     Image imagen;
     Animator animacion;      // la animación de siempre; se detiene mientras sonríe
@@ -59,7 +60,7 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData evento)
     {
         if (DinoCaminante.Caminando) return;
-        Decir(FrasesDelDino.Tocar(VestidorDelDino.Nombre, toques++), true);
+        Decir(esAmancay ? FrasesDeAmancay.Consejo(toques++) : FrasesDelDino.Tocar(VestidorDelDino.Nombre, toques++), true);
     }
 
     void LateUpdate()

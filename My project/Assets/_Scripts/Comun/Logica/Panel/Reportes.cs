@@ -25,6 +25,19 @@ public class DatosReporte
     public bool shared;           // la familia lo ve solo si está compartido
 }
 
+// Un juego de un reporte guardado (tabla report_games)
+[Serializable]
+public class JuegoDelReporte
+{
+    public string game_id;
+}
+
+[Serializable]
+public class ListaDeJuegosDelReporte
+{
+    public JuegoDelReporte[] items;
+}
+
 [Serializable]
 public class ListaDeReportes
 {
@@ -81,6 +94,19 @@ public static class Reportes
         return Orden.Where(juego => lista.Any(p => Es(p, juego))).ToList();
     }
 
+    // Los juegos que el profesional puede elegir para un reporte (los que ya están en la app)
+    public static IReadOnlyList<Guid> Elegibles => ExplicacionMetricas.Juegos;
+
+    // Solo las partidas de los juegos elegidos; sin elección (reportes viejos), todas
+    public static Participacion[] Filtrar(IEnumerable<Participacion> partidas, ICollection<Guid> elegidos)
+    {
+        if (elegidos == null || elegidos.Count == 0) return partidas.ToArray();
+        return partidas.Where(p => Guid.TryParse(p.game_sessions.game_id, out Guid id) && elegidos.Contains(id)).ToArray();
+    }
+
+    public static string ValidarJuegos(ICollection<Guid> elegidos) =>
+        elegidos == null || elegidos.Count == 0 ? "Elegí al menos un juego." : null;
+
     public static List<Participacion> DelJuego(IEnumerable<Participacion> partidas, Guid juego) =>
         partidas.Where(p => Es(p, juego)).ToList();
 
@@ -93,6 +119,20 @@ public static class Reportes
     public static string TextoResumen(DateTime desde, DateTime hasta, ResumenReporte r) =>
         TextoPeriodo(desde, hasta) + "  ·  " + Cantidad(r.Partidas) + "  ·  " + FormatoPanel.Duracion(r.TiempoSeg) +
         (r.PorcentajeAciertos == null ? "" : "  ·  Aciertos: " + FormatoPanel.Numero(r.PorcentajeAciertos.Value) + " %");
+
+    // Las tres cifras importantes, grandes arriba del reporte: número destacado y, debajo, qué es
+    public static string[] Cifras(ResumenReporte r) => new[]
+    {
+        Cifra(r.Partidas.ToString(CultureInfo.InvariantCulture),
+              (r.Partidas == 1 ? "partida" : "partidas") + " (" + r.Completadas + (r.Completadas == 1 ? " completada)" : " completadas)")),
+        Cifra(FormatoPanel.Duracion(r.TiempoSeg), "de juego"),
+        r.PorcentajeAciertos == null
+            ? Cifra("—", "sin aciertos para contar")
+            : Cifra(FormatoPanel.Numero(r.PorcentajeAciertos.Value) + " %", "de aciertos"),
+    };
+
+    static string Cifra(string numero, string que) =>
+        "<size=26><b>" + numero + "</b></size>\n" + que;
 
     static string Cantidad(int partidas) => partidas == 1 ? "1 partida" : partidas + " partidas";
 

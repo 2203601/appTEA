@@ -61,6 +61,36 @@ public class ReportesTests
     }
 
     [Test]
+    public void SoloEntranLosJuegosElegidos()
+    {
+        var partidas = new[] { Partida(IdsDeJuegos.Memoria, 1, 0, 0), Partida(IdsDeJuegos.Emociones, 1, 0, 0), Partida(IdsDeJuegos.Linea, 1, 0, 0) };
+        var elegidas = Reportes.Filtrar(partidas, new System.Collections.Generic.HashSet<System.Guid> { IdsDeJuegos.Memoria, IdsDeJuegos.Linea });
+        CollectionAssert.AreEqual(new[] { IdsDeJuegos.Memoria, IdsDeJuegos.Linea }, Reportes.Juegos(elegidas));
+        Assert.AreEqual(3, Reportes.Filtrar(partidas, new System.Collections.Generic.HashSet<System.Guid>()).Length);   // reportes viejos: todos
+        Assert.AreEqual(3, Reportes.Filtrar(partidas, null).Length);
+    }
+
+    [Test]
+    public void HayQueElegirAlMenosUnJuego()
+    {
+        Assert.IsNotNull(Reportes.ValidarJuegos(new System.Collections.Generic.HashSet<System.Guid>()));
+        Assert.IsNull(Reportes.ValidarJuegos(new System.Collections.Generic.HashSet<System.Guid> { IdsDeJuegos.Memoria }));
+        Assert.AreEqual(5, Reportes.Elegibles.Count);
+    }
+
+    [Test]
+    public void SeLeenLosJuegosDeUnReporteGuardado()
+    {
+        string id = System.Guid.NewGuid().ToString();
+        StringAssert.Contains("report_id=eq." + id, ContratoReportes.RutaJuegosDe(id));
+        var lista = new ListaDeJuegosDelReporte { items = new[] {
+            new JuegoDelReporte { game_id = IdsDeJuegos.Memoria.ToString() }, new JuegoDelReporte { game_id = "x" },
+            new JuegoDelReporte { game_id = IdsDeJuegos.Memoria.ToString() } } };
+        CollectionAssert.AreEqual(new[] { IdsDeJuegos.Memoria }, ContratoReportes.LeerJuegos(lista));
+        Assert.AreEqual(0, ContratoReportes.LeerJuegos(null).Count);
+    }
+
+    [Test]
     public void ElTextoDelJuegoPromediaSoloLasCompletadas()
     {
         string texto = Reportes.TextoJuego(new[]

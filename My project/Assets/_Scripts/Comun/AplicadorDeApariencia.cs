@@ -88,7 +88,16 @@ public class AplicadorDeApariencia : MonoBehaviour
     }
 
     // El de la vista previa, si se está eligiendo; si no, el del perfil elegido
-    int ColorDelDino => hayPrevia && previaDino >= 0 ? previaDino : VestidorDelDino.Color;
+    int ColorDelDino => hayPrevia && previaDino >= 0 ? previaDino : EsCuentaAdulta() ? 0 : VestidorDelDino.Color;
+
+    // Profesionales y administradores ven todo con los colores originales (Amancay incluido)
+    static bool EsCuentaAdulta()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        if (auth == null || !auth.HaySesion) return false;
+        string usuario = auth.Sesion.UsuarioId;
+        return TipoDeCuenta.EsProfesional(usuario) || TipoDeCuenta.EsAdministrador(usuario);
+    }
 
     // Los del perfil elegido por la familia; en las demás cuentas y sin sesión, los originales
     void Elegir(out int f, out int i)

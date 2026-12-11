@@ -111,6 +111,17 @@ public class PantallaProfesional : MonoBehaviour
         panelVincular.SetActive(panel == panelVincular);
         botonCerrarSesion.gameObject.SetActive(panel == panelEstado || panel == panelInicio);
         titulo.text = textoTitulo;
+
+        // Amancay cuenta qué es cada sección
+        DecirAmancay(FrasesDeAmancay.Panel(panel != null ? panel.name : null));
+    }
+
+    DinoQueResponde amancay;
+
+    void DecirAmancay(string frase)
+    {
+        if (amancay == null) amancay = FindFirstObjectByType<DinoQueResponde>();
+        if (amancay != null && !string.IsNullOrEmpty(frase)) amancay.Decir(frase, true);
     }
 
     void VolverAlInicio()
@@ -241,6 +252,7 @@ public class PantallaProfesional : MonoBehaviour
             yield return CargarPacientes();
             Mostrar(panelPacientes, "Mis pacientes");   // se ve al paciente recién vinculado
             mensaje.text = aviso;
+            DecirAmancay(aviso);                         // Amancay festeja el paciente nuevo
         }
         trabajando = false;
     }

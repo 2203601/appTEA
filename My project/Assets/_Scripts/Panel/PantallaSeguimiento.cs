@@ -113,6 +113,26 @@ public class PantallaSeguimiento : MonoBehaviour
         panelDetalle.SetActive(panel == panelDetalle);
         if (evolucion != null) evolucion.gameObject.SetActive(panel == evolucion.gameObject);
         if (reportes != null) reportes.gameObject.SetActive(panel == reportes.gameObject);
+
+        // Amancay acompaña solo a los profesionales; a la familia no se le muestra
+        if (amancay == null) amancay = FindFirstObjectByType<DinoQueResponde>(FindObjectsInactive.Include);
+        if (amancay == null) return;
+        amancay.gameObject.SetActive(esProfesional);
+        Transform globo = amancay.transform.parent != null ? amancay.transform.parent.Find("GloboDino") : null;
+        if (!esProfesional) { if (globo != null) globo.gameObject.SetActive(false); return; }
+        amancay.Decir(FrasesDeAmancay.Panel(panel != null ? panel.name : null), true);
+    }
+
+    DinoQueResponde amancay;
+    // En reportes no aparece: esas pantallas tienen su propio dino que explica
+    void Update()
+    {
+        if (amancay == null || !esProfesional || reportes == null) return;
+        bool hayOtro = reportes.gameObject.activeInHierarchy;
+        if (amancay.gameObject.activeSelf != hayOtro) return;   // ya está como corresponde
+        amancay.gameObject.SetActive(!hayOtro);
+        Transform globo = amancay.transform.parent != null ? amancay.transform.parent.Find("GloboDino") : null;
+        if (globo != null) globo.gameObject.SetActive(!hayOtro);
     }
 
     void Salir()
@@ -219,7 +239,8 @@ public class PantallaSeguimiento : MonoBehaviour
         fila.onClick.AddListener(() =>
         {
             mensaje.text = "";
-            detalle.text = FormatoPanel.Detalle(partida, TimeZoneInfo.Local);
+            detalle.supportRichText = true;
+            detalle.text = TextoLindo.Detalle(FormatoPanel.Detalle(partida, TimeZoneInfo.Local));
             Mostrar(panelDetalle);
         });
         fila.gameObject.SetActive(true);
