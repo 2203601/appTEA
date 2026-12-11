@@ -46,6 +46,16 @@ public static class ServicioPerfiles
         alTerminar(problema);
     }
 
+    // Límite de tiempo por día (0 = sin límite). alTerminar recibe null si se guardó, o el mensaje de error
+    public static IEnumerator GuardarLimite(string perfilId, int minutos, Action<string> alTerminar)
+    {
+        string problema = null;
+        yield return Pedir("PATCH", sesion => ContratoPerfiles.RutaModificar(perfilId),
+            sesion => LimiteDeTiempo.CuerpoLimite(minutos),
+            (filas, error) => problema = error ?? Fallo(filas));
+        alTerminar(problema);
+    }
+
     // Guarda el color del dino (y lo que tiene puesto). alTerminar recibe null si se guardó, o el mensaje de error
     public static IEnumerator GuardarApariencia(string perfilId, string apariencia, string nombre, Action<string> alTerminar)
     {

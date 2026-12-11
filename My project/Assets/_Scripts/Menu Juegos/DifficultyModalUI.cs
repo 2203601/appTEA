@@ -168,6 +168,11 @@ public class DifficultyModalUI : MonoBehaviour
     private void Confirmar()
     {
         if (juegoSeleccionado == null) return;
+        if (!TiempoDeJuego.PuedeJugar())
+        {
+            TiempoDeJuego.AvisarDormido();
+            return;
+        }
 
         GameSession.SetSelection(juegoSeleccionado.gameId, dificultadSeleccionada, temaSeleccionado);
         DinoCaminante.Ir(juegoSeleccionado.sceneName);

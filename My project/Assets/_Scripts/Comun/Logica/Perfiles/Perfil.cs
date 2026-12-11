@@ -12,6 +12,7 @@ public class Perfil
     public string pet_appearance;                   // accesorios que tiene puestos el dino
     public string pet_items;                        // accesorios comprados
     public string pet_name;                         // cómo le puso el niño a su dino
+    public int daily_time_limit;                    // minutos por día; 0 (null en la base) = sin límite
     public ConfigColores accessibility_config;      // fondo e intensidad
 }
 

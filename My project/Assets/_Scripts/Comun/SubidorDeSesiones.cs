@@ -76,6 +76,8 @@ public class SubidorDeSesiones : MonoBehaviour
             return;
         }
 
+        TiempoDeJuego.Sumar(perfil.ToString(), sesion.DuracionActivaSeg);   // para el límite diario
+
         if (!cola.Encolar(perfil, sesion))
         {
             Debug.LogWarning("[Sesion] No se guardó: los datos de la partida no son válidos.");

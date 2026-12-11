@@ -29,7 +29,7 @@ public class PantallaPerfiles : MonoBehaviour
 
     [Header("Personalizar")]
     [SerializeField] private GameObject panelColores;
-    [SerializeField] private Button[] flechasAtras;      // en orden: fondo, intensidad
+    [SerializeField] private Button[] flechasAtras;      // en orden: fondo, intensidad y (si está) tiempo por día
     [SerializeField] private Button[] flechasAdelante;
     [SerializeField] private Text[] opciones;
     [SerializeField] private Button botonGuardarColores;
@@ -49,7 +49,8 @@ public class PantallaPerfiles : MonoBehaviour
     Perfil personalizado;   // perfil al que se le están eligiendo los colores
     bool porEliminar;
     string textoEliminar;
-    readonly int[] colores = new int[2];   // fondo e intensidad que se están eligiendo
+    readonly int[] colores = new int[3];   // fondo, intensidad y límite de tiempo (índice) que se están eligiendo
+    bool ConLimite => opciones != null && opciones.Length > 2 && flechasAtras.Length > 2 && flechasAdelante.Length > 2;
 
     bool Editando => entrada == Adulto.EntradaAPerfiles.Editar;
     bool SinElegido => PerfilElegido.Obtener(usuarioId) == Guid.Empty;
@@ -90,7 +91,7 @@ public class PantallaPerfiles : MonoBehaviour
         {
             botonGuardarColores.onClick.AddListener(GuardarColores);
             botonCancelarColores.onClick.AddListener(VolverAAjustes);
-            for (int i = 0; i < colores.Length; i++)
+            for (int i = 0; i < colores.Length && i < flechasAtras.Length && i < flechasAdelante.Length; i++)
             {
                 int cual = i;
                 flechasAtras[i].onClick.AddListener(() => CambiarColor(cual, -1));
@@ -125,6 +126,7 @@ public class PantallaPerfiles : MonoBehaviour
                 VestidorDelDino.Guardar(perfil.id, perfil.pet_appearance);
                 VestidorDelDino.GuardarNombre(perfil.id, perfil.pet_name);
                 CumpleDelPerfil.Guardar(perfil);
+                TiempoDeJuego.GuardarLimite(perfil.id, perfil.daily_time_limit);
             }
             AplicadorDeApariencia.Refrescar();
             hayPerfiles = perfiles.Length > 0;
@@ -317,7 +319,8 @@ public class PantallaPerfiles : MonoBehaviour
         AparienciaElegida.Obtener(personalizado.id, out string fondo, out string intensidad);
         colores[0] = Apariencia.IndiceFondo(fondo);
         colores[1] = Apariencia.IndiceIntensidad(intensidad);
-        titulo.text = "Colores de " + personalizado.name;
+        colores[2] = LimiteDeTiempo.Indice(TiempoDeJuego.LimiteDe(personalizado.id));
+        titulo.text = (ConLimite ? "Ajustes de " : "Colores de ") + personalizado.name;
         mensaje.text = "";
         botonGuardarColores.interactable = true;
         MostrarPanel(panelColores);
@@ -328,10 +331,16 @@ public class PantallaPerfiles : MonoBehaviour
 
     void CambiarColor(int cual, int paso)
     {
-        int cantidad = cual == 0 ? Apariencia.Fondos.Length : Apariencia.Intensidades.Length;
+        int cantidad = cual == 0 ? Apariencia.Fondos.Length : cual == 1 ? Apariencia.Intensidades.Length : LimiteDeTiempo.Opciones.Length;
         colores[cual] = Apariencia.Mover(colores[cual], paso, cantidad);
         mensaje.text = "";
         MostrarOpciones();
+        if (cual == 2)
+        {
+            int minutos = LimiteDeTiempo.Opciones[colores[2]];
+            Decir(minutos == 0 ? "Sin límite: jugamos lo que quieras." : "Hoy jugamos hasta " + LimiteDeTiempo.Nombre(minutos) + ".");
+            return;
+        }
         Decir(cual == 0 ? Apariencia.FraseFondo(colores[0]) : Apariencia.FraseIntensidad(colores[1]), true);
     }
 
@@ -344,6 +353,7 @@ public class PantallaPerfiles : MonoBehaviour
     {
         opciones[0].text = "Fondo: " + Apariencia.Fondos[colores[0]].Nombre;
         opciones[1].text = "Intensidad: " + Apariencia.Intensidades[colores[1]].Nombre;
+        if (ConLimite) opciones[2].text = "Por día: " + LimiteDeTiempo.Nombre(LimiteDeTiempo.Opciones[colores[2]]);
         AplicadorDeApariencia.Previsualizar(colores[0], colores[1]);
     }
 
@@ -364,8 +374,27 @@ public class PantallaPerfiles : MonoBehaviour
                 return;
             }
             AparienciaElegida.Guardar(perfil.id, fondo, intensidad);
-            Adulto.Aviso = "Colores guardados.";
-            VolverAAjustes();
+            if (!ConLimite)
+            {
+                Adulto.Aviso = "Colores guardados.";
+                VolverAAjustes();
+                return;
+            }
+            int minutos = LimiteDeTiempo.Opciones[colores[2]];
+            botonGuardarColores.interactable = botonCancelarColores.interactable = false;
+            StartCoroutine(ServicioPerfiles.GuardarLimite(perfil.id, minutos, errorLimite =>
+            {
+                botonGuardarColores.interactable = botonCancelarColores.interactable = true;
+                if (errorLimite != null)
+                {
+                    mensaje.text = errorLimite;
+                    return;
+                }
+                TiempoDeJuego.GuardarLimite(perfil.id, minutos);
+                perfil.daily_time_limit = minutos;
+                Adulto.Aviso = "Ajustes guardados.";
+                VolverAAjustes();
+            }));
         }));
     }
 

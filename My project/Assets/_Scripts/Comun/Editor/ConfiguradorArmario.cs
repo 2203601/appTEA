@@ -853,6 +853,95 @@ public static class ConfiguradorArmario
         Debug.Log("[Cumple] Listo: confeti en la pantalla de inicio.");
     }
 
+    // Límite de tiempo: en Personalizar (escena Perfiles) agrega una tercera fila, "Por día", copiando la de
+    // intensidad 46 unidades más abajo. No mueve lo que ya está. Se puede correr más de una vez.
+    [MenuItem("appTEA/Dino/Agregar limite de tiempo en Personalizar")]
+    public static void AgregarLimiteDeTiempo()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Perfiles.unity");
+        var pantalla = Object.FindFirstObjectByType<PantallaPerfiles>(FindObjectsInactive.Include);
+        if (pantalla == null) { Debug.LogError("[Tiempo] No encontré PantallaPerfiles."); return; }
+        var datos = new SerializedObject(pantalla);
+        SerializedProperty atras = datos.FindProperty("flechasAtras"), adelante = datos.FindProperty("flechasAdelante"),
+            opciones = datos.FindProperty("opciones");
+        if (atras.arraySize < 2 || adelante.arraySize < 2 || opciones.arraySize < 2)
+        {
+            Debug.LogError("[Tiempo] Personalizar no tiene las filas de fondo e intensidad.");
+            return;
+        }
+
+        Object Copiar(Object original, string nombreNuevo)
+        {
+            var componente = (Component)original;
+            Transform raiz = componente.transform;
+            // Si es el texto de una opción, se copia el objeto de la opción entera
+            if (raiz.name == "Texto" && raiz.parent != null && raiz.parent.name.StartsWith("Opcion")) raiz = raiz.parent;
+            Transform viejo = raiz.parent.Find(nombreNuevo);
+            if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+            GameObject copia = Object.Instantiate(raiz.gameObject, raiz.parent);
+            copia.name = nombreNuevo;
+            var rect = (RectTransform)copia.transform;
+            rect.anchoredPosition = ((RectTransform)raiz).anchoredPosition + new Vector2(0, -46);
+            if (componente is Button)
+            {
+                var boton = copia.GetComponent<Button>();
+                boton.onClick = new Button.ButtonClickedEvent();
+                return boton;
+            }
+            return raiz == componente.transform ? (Object)copia.GetComponent(componente.GetType())
+                                                 : copia.transform.Find("Texto").GetComponent(componente.GetType());
+        }
+
+        Object[] Tres(SerializedProperty lista, string nombreNuevo)
+        {
+            var nuevos = new Object[3];
+            nuevos[0] = lista.GetArrayElementAtIndex(0).objectReferenceValue;
+            nuevos[1] = lista.GetArrayElementAtIndex(1).objectReferenceValue;
+            nuevos[2] = Copiar(nuevos[1], nombreNuevo);
+            return nuevos;
+        }
+
+        var nuevosAtras = Tres(atras, "AnteriorTiempo");
+        var nuevosAdelante = Tres(adelante, "SiguienteTiempo");
+        var nuevasOpciones = Tres(opciones, "OpcionTiempo");
+        ConfiguradorPerfiles.Lista(pantalla, "flechasAtras", nuevosAtras);
+        ConfiguradorPerfiles.Lista(pantalla, "flechasAdelante", nuevosAdelante);
+        ConfiguradorPerfiles.Lista(pantalla, "opciones", nuevasOpciones);
+        ((Text)nuevasOpciones[2]).text = "Por día: Sin límite";
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Tiempo] Listo: Personalizar tiene la fila del límite por día.");
+    }
+
+    // Para probar el límite sin jugar todo el tiempo: solo en Play, con un perfil elegido que tenga límite
+    [MenuItem("appTEA/Dino/Probar limite: terminar el tiempo de hoy")]
+    public static void TerminarTiempo()
+    {
+        TiempoDeJuego.PonerJugadoHoy(TiempoDeJuego.LimiteActual * 60);
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
+
+    [MenuItem("appTEA/Dino/Probar limite: casi terminado (1 min)")]
+    public static void CasiTerminado()
+    {
+        TiempoDeJuego.PonerJugadoHoy(Mathf.Max(0, TiempoDeJuego.LimiteActual * 60 - 60));
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
+
+    [MenuItem("appTEA/Dino/Probar limite: reiniciar el tiempo de hoy")]
+    public static void ReiniciarTiempo()
+    {
+        TiempoDeJuego.PonerJugadoHoy(0);
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
+
+    [MenuItem("appTEA/Dino/Probar limite: terminar el tiempo de hoy", true)]
+    [MenuItem("appTEA/Dino/Probar limite: casi terminado (1 min)", true)]
+    [MenuItem("appTEA/Dino/Probar limite: reiniciar el tiempo de hoy", true)]
+    static bool SoloEnPlay() => Application.isPlaying;
+
     // Ventana de dificultad: panel pastel redondeado (se tiñe con el color de la pantalla) en vez del gris con marco negro
     [MenuItem("appTEA/Dino/Mejorar ventana de dificultad")]
     public static void MejorarVentanaDeDificultad()
