@@ -83,6 +83,7 @@ public static class ContratoAdministracion
     {
         if (e == null) return "";
         return "Usuarios: " + e.users + "\nFamilias: " + e.families + "\nPerfiles de niños: " + e.profiles +
+               (e.deleted_profiles > 0 ? " (eliminados " + e.deleted_profiles + ")" : "") +
                "\nProfesionales: " + e.professionals + "  (verificados " + e.verified + " · pendientes " + e.pending +
                " · rechazados " + e.rejected + ")";
     }

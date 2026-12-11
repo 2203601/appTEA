@@ -25,6 +25,7 @@ public class PantallaPerfiles : MonoBehaviour
     [SerializeField] private InputField dni;
     [SerializeField] private Button botonGuardar;
     [SerializeField] private Button botonEliminar;       // solo al editar; pide un segundo toque para confirmar
+    [SerializeField] private Button botonEgreso;         // solo al editar: reporte de egreso, para antes de eliminar
     [SerializeField] private Button botonCancelar;
 
     [Header("Personalizar")]
@@ -85,6 +86,7 @@ public class PantallaPerfiles : MonoBehaviour
         if (botonEliminar != null)
         {
             botonEliminar.onClick.AddListener(Eliminar);
+            if (botonEgreso != null) botonEgreso.onClick.AddListener(PedirEgreso);
             textoEliminar = botonEliminar.GetComponentInChildren<Text>().text;
         }
         if (panelColores != null)
@@ -195,8 +197,15 @@ public class PantallaPerfiles : MonoBehaviour
         botonVolver.gameObject.SetActive(entrada != Adulto.EntradaAPerfiles.Elegir || !SinElegido);
 
         // Los botones se rehacen porque muestran distinto texto en cada modo
+        // Se sacan de la lista ya mismo: Destroy recién los borra al final del cuadro y si no se contarían al acomodar
+        var viejos = new System.Collections.Generic.List<Transform>();
         foreach (Transform hijo in lista)
-            if (hijo != plantilla.transform) Destroy(hijo.gameObject);
+            if (hijo != plantilla.transform) viejos.Add(hijo);
+        foreach (Transform viejo in viejos)
+        {
+            viejo.SetParent(null, false);
+            Destroy(viejo.gameObject);
+        }
         if (entrada != Adulto.EntradaAPerfiles.Personalizar)
             for (int i = 0; i < perfiles.Length; i++) AgregarBoton(perfiles[i], i);
         AjustarAlto();
@@ -248,6 +257,11 @@ public class PantallaPerfiles : MonoBehaviour
         Decir(perfil == null ? "¡Quiero conocerte!" : "Cambiá lo que haga falta.");
         botonCerrarSesion.gameObject.SetActive(entrada == Adulto.EntradaAPerfiles.Elegir && SinElegido);
         botonCancelar.gameObject.SetActive(hayPerfiles);
+        if (botonEgreso != null)
+        {
+            botonEgreso.gameObject.SetActive(perfil != null);
+            botonEgreso.interactable = true;
+        }
         botonGuardar.interactable = true;
         if (botonEliminar != null)
         {
@@ -406,7 +420,7 @@ public class PantallaPerfiles : MonoBehaviour
         {
             porEliminar = true;
             botonEliminar.GetComponentInChildren<Text>().text = "Confirmar";
-            mensaje.text = "Se borran el perfil, sus partidas y el acceso de sus profesionales. Tocá Confirmar para eliminarlo.";
+            mensaje.text = "Se borran el perfil, sus partidas y el acceso de sus profesionales. Antes podés pedir el reporte de egreso. Tocá Confirmar para eliminarlo.";
             return;
         }
 
@@ -425,6 +439,28 @@ public class PantallaPerfiles : MonoBehaviour
             }
             if (PerfilElegido.Obtener(usuarioId).ToString() == id) PerfilElegido.Olvidar(usuarioId);
             Cargar("Perfil eliminado.");
+        }));
+    }
+
+    // Reporte de egreso: resumen de todas las partidas del niño, para llevarlo a un profesional. No se guarda en la base.
+    void PedirEgreso()
+    {
+        if (enEdicion == null) return;
+        Perfil perfil = enEdicion;
+        botonEgreso.interactable = false;
+        mensaje.text = "Armando el reporte de egreso...";
+        StartCoroutine(ServicioPanel.Listar(Egreso.RutaPartidas(perfil.id), (partidas, error) =>
+        {
+            botonEgreso.interactable = true;
+            if (error != null)
+            {
+                mensaje.text = error;
+                return;
+            }
+            string nombre = ContratoPerfiles.NombreCompleto(perfil.name, perfil.last_name);
+            byte[] pdf = Egreso.PdfEgreso(nombre, partidas, DateTime.Today, TimeZoneInfo.Local);
+            mensaje.text = Exportar.Entregar(Egreso.NombreArchivo("egreso", nombre, DateTime.Today), pdf);
+            Decir("¡Listo! Ya está el resumen.");
         }));
     }
 

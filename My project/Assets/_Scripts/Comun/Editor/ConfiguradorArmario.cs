@@ -942,6 +942,209 @@ public static class ConfiguradorArmario
     [MenuItem("appTEA/Dino/Probar limite: reiniciar el tiempo de hoy", true)]
     static bool SoloEnPlay() => Application.isPlaying;
 
+    // La observación del reporte pasa a una pestaña aparte: en el reporte queda un botón y la pestaña tiene
+    // un campo grande. Mueve solo el campo de la observación y la nota; el resto del reporte no se toca.
+    [MenuItem("appTEA/Dino/Observacion en pestana aparte")]
+    public static void ObservacionEnPestana()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Seguimiento.unity");
+        var reportes = Object.FindFirstObjectByType<PanelReportes>(FindObjectsInactive.Include);
+        if (reportes == null) { Debug.LogError("[Observacion] No encontré PanelReportes."); return; }
+        var datos = new SerializedObject(reportes);
+        var ver = datos.FindProperty("panelVer").objectReferenceValue as GameObject;
+        var campo = datos.FindProperty("observaciones").objectReferenceValue as InputField;
+        var nota = datos.FindProperty("nota").objectReferenceValue as Text;
+        var cerrar = datos.FindProperty("botonCerrar").objectReferenceValue as Button;
+        if (ver == null || campo == null || nota == null || cerrar == null) { Debug.LogError("[Observacion] Falta algo del reporte."); return; }
+        var fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
+        var oscuro = new Color(0.1f, 0.18f, 0.15f);
+
+        Button Copiar(Transform padre, string nombre, string texto, Vector2 lugar, Vector2 tamano)
+        {
+            Transform viejo = padre.Find(nombre);
+            if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+            GameObject copia = Object.Instantiate(cerrar.gameObject, padre);
+            copia.name = nombre;
+            copia.SetActive(true);
+            var rect = (RectTransform)copia.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = lugar;
+            rect.sizeDelta = tamano;
+            var boton = copia.GetComponent<Button>();
+            boton.onClick = new Button.ButtonClickedEvent();
+            Text letras = copia.GetComponentInChildren<Text>(true);
+            letras.text = texto;
+            // la letra ocupa todo el botón, en un renglón, y se achica si no entra
+            letras.rectTransform.anchorMin = Vector2.zero;
+            letras.rectTransform.anchorMax = Vector2.one;
+            letras.rectTransform.offsetMin = new Vector2(8, 2);
+            letras.rectTransform.offsetMax = new Vector2(-8, -2);
+            letras.alignment = TextAnchor.MiddleCenter;
+            letras.horizontalOverflow = HorizontalWrapMode.Overflow;
+            letras.resizeTextForBestFit = true;
+            letras.resizeTextMinSize = 10;
+            letras.resizeTextMaxSize = 16;
+            return boton;
+        }
+
+        // La pestaña: mismo lugar y tamaño que el reporte, oculta al empezar
+        var padreVer = ver.transform.parent;
+        Transform vieja = padreVer.Find("PanelObservacion");
+        if (vieja != null)
+        {
+            // si se corre de nuevo, devolver el campo y la nota antes de borrar la pestaña vieja
+            campo.transform.SetParent(ver.transform, false);
+            nota.transform.SetParent(ver.transform, false);
+            Object.DestroyImmediate(vieja.gameObject);
+        }
+        var origen = (RectTransform)ver.transform;
+        var pestana = new GameObject("PanelObservacion", typeof(RectTransform)).GetComponent<RectTransform>();
+        pestana.SetParent(padreVer, false);
+        pestana.SetSiblingIndex(origen.GetSiblingIndex() + 1);
+        pestana.anchorMin = origen.anchorMin;
+        pestana.anchorMax = origen.anchorMax;
+        pestana.pivot = origen.pivot;
+        pestana.anchoredPosition = origen.anchoredPosition;
+        pestana.sizeDelta = origen.sizeDelta;
+
+        Text titulo = ConfiguradorCompletar.CrearTexto("Titulo", pestana, "Observación del profesional",
+            new Vector2(0, 118), new Vector2(600, 30), 20, fuente);
+        titulo.fontStyle = FontStyle.Bold;
+        titulo.alignment = TextAnchor.MiddleCenter;
+        titulo.color = oscuro;
+        Text ayuda = ConfiguradorCompletar.CrearTexto("Ayuda", pestana,
+            "Lo que notaste en este período. Se guarda junto con el reporte y sale en el PDF.",
+            new Vector2(0, 92), new Vector2(600, 20), 13, fuente);
+        ayuda.alignment = TextAnchor.MiddleCenter;
+        ayuda.color = new Color(0.32f, 0.38f, 0.35f);
+
+        // El campo, grande y de varios renglones
+        campo.transform.SetParent(pestana, false);
+        var rectCampo = (RectTransform)campo.transform;
+        rectCampo.anchorMin = rectCampo.anchorMax = rectCampo.pivot = new Vector2(0.5f, 0.5f);
+        rectCampo.anchoredPosition = new Vector2(0, -20);
+        rectCampo.sizeDelta = new Vector2(600, 190);
+        campo.lineType = InputField.LineType.MultiLineNewline;
+        campo.characterLimit = 0;
+        foreach (Graphic letras in new Graphic[] { campo.textComponent, campo.placeholder })
+        {
+            if (letras == null) continue;
+            var r = letras.rectTransform;
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = new Vector2(14, 10);
+            r.offsetMax = new Vector2(-14, -10);
+            if (letras is Text t)
+            {
+                t.alignment = TextAnchor.UpperLeft;
+                t.fontSize = 16;
+                t.resizeTextForBestFit = false;
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+        }
+        if (campo.placeholder is Text guia) guia.text = "Escribí la observación...";
+
+        // La nota (reporte ya guardado), en el mismo lugar
+        nota.transform.SetParent(pestana, false);
+        var rectNota = nota.rectTransform;
+        rectNota.anchorMin = rectNota.anchorMax = rectNota.pivot = new Vector2(0.5f, 0.5f);
+        rectNota.anchoredPosition = new Vector2(0, -20);
+        rectNota.sizeDelta = new Vector2(580, 180);
+        nota.alignment = TextAnchor.UpperLeft;
+        nota.fontSize = 16;
+        nota.resizeTextForBestFit = false;
+        nota.horizontalOverflow = HorizontalWrapMode.Wrap;
+        nota.verticalOverflow = VerticalWrapMode.Truncate;
+        nota.color = oscuro;
+
+        Button listo = Copiar(pestana, "BotonListo", "Listo", new Vector2(0, -150), new Vector2(180, 32));
+
+        // En el reporte: un botón donde estaba la observación
+        Button abrir = Copiar(ver.transform, "BotonObservacion", "Agregar observación", new Vector2(0, -126), new Vector2(280, 28));
+
+        pestana.gameObject.SetActive(false);
+        ConfiguradorCompletar.Asignar(reportes, "panelObservacion", pestana.gameObject);
+        ConfiguradorCompletar.Asignar(reportes, "botonListoObservacion", listo);
+        ConfiguradorCompletar.Asignar(reportes, "botonObservacion", abrir);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Observacion] Listo: la observación quedó en su propia pestaña.");
+    }
+
+    // Política de borrado: botón "Reporte de egreso" al editar un perfil (escena Perfiles) y botón "Exportar mi copia"
+    // en la lista de reportes del profesional (escena Seguimiento). Copian un botón que ya existe; no mueven nada.
+    [MenuItem("appTEA/Dino/Agregar botones de la politica de borrado")]
+    public static void AgregarBotonesDeBorrado()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        Button Copiar(Button modelo, Transform padre, string nombre, string texto, Vector2 lugar, Vector2 tamano)
+        {
+            Transform viejo = padre.Find(nombre);
+            if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+            GameObject copia = Object.Instantiate(modelo.gameObject, padre);
+            copia.name = nombre;
+            copia.SetActive(true);
+            var rect = (RectTransform)copia.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = lugar;
+            rect.sizeDelta = tamano;
+            var boton = copia.GetComponent<Button>();
+            boton.onClick = new Button.ButtonClickedEvent();
+            Text letras = copia.GetComponentInChildren<Text>(true);
+            letras.text = texto;
+            letras.rectTransform.anchorMin = Vector2.zero;
+            letras.rectTransform.anchorMax = Vector2.one;
+            letras.rectTransform.offsetMin = letras.rectTransform.offsetMax = Vector2.zero;
+            letras.resizeTextForBestFit = true;
+            letras.resizeTextMinSize = 10;
+            letras.resizeTextMaxSize = 16;
+            return boton;
+        }
+
+        // Perfiles: debajo de Guardar / Eliminar / Cancelar
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Perfiles.unity");
+        var perfiles = Object.FindFirstObjectByType<PantallaPerfiles>(FindObjectsInactive.Include);
+        var datos = new SerializedObject(perfiles);
+        var cancelar = datos.FindProperty("botonCancelar").objectReferenceValue as Button;
+        var crear = (datos.FindProperty("panelCrear").objectReferenceValue as GameObject)?.transform;
+        if (cancelar == null || crear == null) { Debug.LogError("[Borrado] Falta el formulario de perfiles."); return; }
+        var fila = cancelar.transform.parent as RectTransform;
+        Vector2 debajo = (fila != null && fila.parent == crear ? fila.anchoredPosition : new Vector2(185, -104)) + new Vector2(0, -38);
+        Button egreso = Copiar(cancelar, crear, "BotonEgreso", "Reporte de egreso", debajo, new Vector2(200, 30));
+        egreso.gameObject.SetActive(false);   // la pantalla lo muestra solo al editar
+        ConfiguradorCompletar.Asignar(perfiles, "botonEgreso", egreso);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+
+        // Seguimiento: entre la lista de reportes y los botones de abajo
+        escena = EditorSceneManager.OpenScene("Assets/_Scenes/Seguimiento.unity");
+        var reportes = Object.FindFirstObjectByType<PanelReportes>(FindObjectsInactive.Include);
+        datos = new SerializedObject(reportes);
+        var atras = datos.FindProperty("botonAtras").objectReferenceValue as Button;
+        var lista = (datos.FindProperty("panelLista").objectReferenceValue as GameObject)?.transform;
+        if (atras == null || lista == null) { Debug.LogError("[Borrado] Falta la lista de reportes."); return; }
+        Button copia = Copiar(atras, lista, "BotonCopia", "Exportar mi copia", new Vector2(0, -92), new Vector2(220, 28));
+        ConfiguradorCompletar.Asignar(reportes, "botonCopia", copia);
+
+        // Reporte abierto: "PDF" arriba a la derecha, al lado del período
+        var ver = (datos.FindProperty("panelVer").objectReferenceValue as GameObject)?.transform;
+        var cerrar = datos.FindProperty("botonCerrar").objectReferenceValue as Button;
+        if (ver != null && cerrar != null)
+        {
+            var resumen = ver.Find("Resumen") as RectTransform;
+            float alto = resumen != null ? resumen.anchoredPosition.y : 120;
+            Button pdf = Copiar(cerrar, ver, "BotonPdf", "PDF", new Vector2(262, alto), new Vector2(84, 26));
+            ConfiguradorCompletar.Asignar(reportes, "botonPdf", pdf);
+        }
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Borrado] Listo: reporte de egreso en Perfiles y copia del profesional en Reportes.");
+    }
+
     // Ventana de dificultad: panel pastel redondeado (se tiñe con el color de la pantalla) en vez del gris con marco negro
     [MenuItem("appTEA/Dino/Mejorar ventana de dificultad")]
     public static void MejorarVentanaDeDificultad()

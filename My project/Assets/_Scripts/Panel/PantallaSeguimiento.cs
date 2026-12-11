@@ -79,7 +79,7 @@ public class PantallaSeguimiento : MonoBehaviour
             {
                 mensaje.text = "";
                 Mostrar(reportes.gameObject);
-                reportes.Abrir(perfil, esProfesional, () => Mostrar(panelHistorial));
+                reportes.Abrir(perfil, esProfesional, () => Mostrar(panelHistorial), nombrePaciente);
             });
         else
             Debug.LogWarning("[Seguimiento] Faltan los reportes: usá el menú appTEA > Seguimiento > Agregar reportes.");
@@ -189,6 +189,8 @@ public class PantallaSeguimiento : MonoBehaviour
 
     string Encabezado() => esProfesional ? "Seguimiento" : "Reportes";
 
+    string nombrePaciente;   // para la copia que exporta el profesional
+
     void PonerNombre()
     {
         StartCoroutine(PedidoSupabase.Enviar(ContratoPerfiles.RutaPerfil(perfil.ToString()), null, (codigo, texto) =>
@@ -196,7 +198,10 @@ public class PantallaSeguimiento : MonoBehaviour
             if (this == null || !PedidoSupabase.Exito(codigo)) return;
             Perfil[] perfiles = PedidoSupabase.LeerLista<ListaDePerfiles>(texto).items;
             if (perfiles.Length > 0)
-                titulo.text = Encabezado() + " de " + ContratoPerfiles.NombreCompleto(perfiles[0].name, perfiles[0].last_name);
+            {
+                nombrePaciente = ContratoPerfiles.NombreCompleto(perfiles[0].name, perfiles[0].last_name);
+                titulo.text = Encabezado() + " de " + nombrePaciente;
+            }
         }));
     }
 
