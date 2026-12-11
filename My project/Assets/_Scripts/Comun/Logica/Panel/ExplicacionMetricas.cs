@@ -16,9 +16,8 @@ public static class ExplicacionMetricas
 
     // Se lee antes de generar un reporte
     public const string Reporte =
-        "¡Hola! Elegí desde y hasta qué día. Junto las partidas de ese período y te las muestro juego por juego, " +
-        "con promedios y un gráfico.\n" +
-        "Podés sumar una observación y guardarlo. La familia no lo ve hasta que lo compartas.";
+        "¡Hola! Elegí las fechas y tildá los juegos. Te muestro cada uno con promedios y un gráfico.\n" +
+        "La familia no lo ve hasta que lo compartas.";
 
     // Las páginas de "¿Cómo se mide?": primero lo general y después cada juego implementado
     public static readonly Guid[] Juegos =

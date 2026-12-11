@@ -403,7 +403,8 @@ public static class ConfiguradorPerfiles
                 "Assets/_Sprites/DINO/sonriendo/dino_animacion_sonriendo" + (i + 1) + ".png");
         if (sonrisas[0] == null) Debug.LogWarning("[Dino] No encontré los dibujos del dino sonriendo.");
         Lista(responde, "sonriendo", sonrisas);
-        ConfiguradorCompletar.Asignar(pantalla, "dino", responde);
+        // Solo algunas pantallas guardan al dino en un campo "dino" (profesional y seguimiento lo buscan solas)
+        if (new SerializedObject(pantalla).FindProperty("dino") != null) ConfiguradorCompletar.Asignar(pantalla, "dino", responde);
 
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);

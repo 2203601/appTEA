@@ -31,7 +31,7 @@ public class PanelEvolucion : MonoBehaviour
     [SerializeField] private Text hasta;
     [SerializeField] private Text comparacion;
     [SerializeField] private Text aviso;
-    [SerializeField] private Color colorBarras = new Color(0.15f, 0.40f, 0.85f);
+    [SerializeField] private Color colorBarras = new Color(0.37f, 0.61f, 0.55f);   // verde azulado, la gama del fondo
 
     Guid perfil;
     Action volver;

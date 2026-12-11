@@ -49,6 +49,19 @@ public static class ContratoReportes
 
     static string Fecha(DateTime f) => "\"" + f.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\"";
 
+    // Qué juegos eligió el profesional para un reporte guardado
+    public static string RutaJuegosDe(string reporteId) =>
+        RutaJuegos + "?select=game_id&report_id=eq." + Uri.EscapeDataString(reporteId);
+
+    public static List<Guid> LeerJuegos(ListaDeJuegosDelReporte lista)
+    {
+        var juegos = new List<Guid>();
+        if (lista?.items == null) return juegos;
+        foreach (JuegoDelReporte j in lista.items)
+            if (Guid.TryParse(j.game_id, out Guid id) && !juegos.Contains(id)) juegos.Add(id);
+        return juegos;
+    }
+
     public static string CuerpoJuegos(string reporteId, IEnumerable<Guid> juegos) =>
         "[" + string.Join(",", juegos.Select(j =>
             "{\"report_id\":" + ContratoSubida.Texto(reporteId) + ",\"game_id\":\"" + j + "\"}")) + "]";

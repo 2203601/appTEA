@@ -156,6 +156,687 @@ public static class ConfiguradorArmario
         Debug.Log("[Dino] Listo: el dino saluda en iniciar sesión.");
     }
 
+    // Amancay, el dino de los profesionales: en su pantalla (globo arriba, tarjeta detrás de las opciones y
+    // pacientes de colores) y en el seguimiento (chiquito abajo a la izquierda, con el globo al costado)
+    [MenuItem("appTEA/Dino/Agregar a Amancay en profesionales")]
+    public static void AgregarAmancay()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        const string rutaProfesional = "Assets/_Scenes/Profesional.unity";
+        const string rutaSeguimiento = "Assets/_Scenes/Seguimiento.unity";
+
+        // 1. Pantalla del profesional
+        ConfiguradorPerfiles.DarVoz<PantallaProfesional>(rutaProfesional);
+        var escena = EditorSceneManager.GetActiveScene();
+        if (!MarcarAmancay()) return;
+        EmbellecerProfesional();
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+
+        // 2. Seguimiento: se copia el dino de la pantalla del profesional
+        escena = EditorSceneManager.OpenScene(rutaSeguimiento);
+        var pantalla = Object.FindFirstObjectByType<PantallaSeguimiento>();
+        if (pantalla == null) { Debug.LogError("[Dino] Seguimiento no tiene PantallaSeguimiento."); return; }
+        Transform canvas = pantalla.transform;
+        if (canvas.Find("Personaje") == null)
+        {
+            var origen = EditorSceneManager.OpenScene(rutaProfesional, OpenSceneMode.Additive);
+            Transform modelo = null;
+            foreach (GameObject raiz in origen.GetRootGameObjects())
+                if (modelo == null) modelo = raiz.transform.Find("Personaje");
+            if (modelo == null) { Debug.LogError("[Dino] No encontré el dino de Profesional para copiarlo."); return; }
+            GameObject copia = Object.Instantiate(modelo.gameObject, canvas);
+            copia.name = "Personaje";
+            EditorSceneManager.CloseScene(origen, true);
+        }
+        EmbellecerSeguimiento(canvas);
+        var dino = (RectTransform)canvas.Find("Personaje");
+        dino.anchorMin = dino.anchorMax = new Vector2(0.5f, 0.5f);
+        dino.sizeDelta = new Vector2(62, 58);
+        dino.anchoredPosition = new Vector2(-366, -196);
+        dino.localScale = Vector3.one;
+        dino.SetAsLastSibling();
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+
+        const float ancho = 560, alto = 46;
+        ConfiguradorPerfiles.DarVoz<PantallaSeguimiento>(rutaSeguimiento, 1, ancho, alto);
+        escena = EditorSceneManager.GetActiveScene();
+        canvas = Object.FindFirstObjectByType<PantallaSeguimiento>().transform;
+        dino = (RectTransform)canvas.Find("Personaje");
+        var globo = (RectTransform)canvas.Find("GloboDino");
+        if (globo != null)
+        {
+            // Al costado del dino, con el piquito apuntando hacia él
+            globo.anchoredPosition = new Vector2(dino.anchoredPosition.x + dino.sizeDelta.x / 2 + 14 + ancho / 2, dino.anchoredPosition.y);
+            var pico = (RectTransform)globo.Find("Pico");
+            if (pico != null) pico.anchoredPosition = new Vector2(-ancho / 2, 0);
+        }
+        if (!MarcarAmancay()) return;
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Dino] Listo: Amancay acompaña a los profesionales.");
+    }
+
+    static bool MarcarAmancay()
+    {
+        var dino = Object.FindFirstObjectByType<DinoQueResponde>(FindObjectsInactive.Include);
+        if (dino == null) { Debug.LogError("[Dino] No quedó el dino de Amancay en la escena."); return false; }
+        var datos = new SerializedObject(dino);
+        datos.FindProperty("esAmancay").boolValue = true;
+        datos.ApplyModifiedPropertiesWithoutUndo();
+        return true;
+    }
+
+    static Sprite PanelProfesional()
+    {
+        const string ruta = "Assets/_Sprites/BOTONES/panel_profesional.png";
+        Preparar(ruta);
+        var importador = (TextureImporter)AssetImporter.GetAtPath(ruta);
+        importador.spriteBorder = new Vector4(32, 32, 32, 32);
+        importador.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(ruta);
+    }
+
+    // Solo colores (no mueve nada): pasa profesional y seguimiento a la gama del fondo, verde salvia y agua
+    [MenuItem("appTEA/Dino/Colores originales en profesionales")]
+    public static void ColoresOriginales()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        Sprite panel = PanelProfesional();
+        var filas = FilasQueCombinan();
+        const string rutaCinta = "Assets/_Sprites/BOTONES/cinta_profesional.png";
+        Preparar(rutaCinta);
+        var importador = (TextureImporter)AssetImporter.GetAtPath(rutaCinta);
+        importador.spriteBorder = new Vector4(16, 16, 16, 16);
+        importador.SaveAndReimport();
+        Sprite cinta = AssetDatabase.LoadAssetAtPath<Sprite>(rutaCinta);
+        Sprite verde = AssetDatabase.LoadAllAssetsAtPath("Assets/_Sprites/BOTONES/botones2.png").OfType<Sprite>()
+            .FirstOrDefault(sp => sp.name == "botones2_verde");
+        var globo = new Color(0.92f, 0.95f, 0.9f);   // crema verdoso, como la tarjeta
+
+        foreach (string ruta in new[] { "Assets/_Scenes/Profesional.unity", "Assets/_Scenes/Seguimiento.unity" })
+        {
+            var escena = EditorSceneManager.OpenScene(ruta);
+            foreach (Image imagen in Object.FindObjectsByType<Image>(FindObjectsInactive.Include))
+            {
+                string nombre = imagen.sprite != null ? imagen.sprite.name : "";
+                if (nombre == "panel_ventana") imagen.sprite = panel;
+                else if (nombre == "cinta_titulo") imagen.sprite = cinta;
+                else if (nombre == "fila_violeta") imagen.sprite = filas[0];
+                else if (nombre == "fila_azul") imagen.sprite = filas[1];
+                else if (nombre == "botones2_violeta" && verde != null) imagen.sprite = verde;
+                else if (imagen.transform.parent != null && imagen.transform.parent.name == "GloboDino") imagen.color = globo;
+                // Ayuda y armado de reportes: la tarjeta blanca y los globos lila pasan a la gama del fondo
+                else if (imagen.name == "Tarjeta" && !nombre.StartsWith("panel_"))
+                {
+                    imagen.sprite = panel;
+                    imagen.type = Image.Type.Sliced;
+                    imagen.pixelsPerUnitMultiplier = 0.7f;
+                    imagen.color = Color.white;
+                }
+                else if (imagen.name == "Globo") imagen.color = globo;
+                else if (imagen.name == "Manija") imagen.color = new Color(0.39f, 0.57f, 0.53f);   // la barrita para bajar el texto
+                else continue;
+                EditorUtility.SetDirty(imagen);
+            }
+            foreach (MonoBehaviour panelConGrafico in new MonoBehaviour[]
+                     { Object.FindFirstObjectByType<PanelEvolucion>(FindObjectsInactive.Include), Object.FindFirstObjectByType<PanelReportes>(FindObjectsInactive.Include) })
+            {
+                if (panelConGrafico == null) continue;
+                var datos = new SerializedObject(panelConGrafico);
+                SerializedProperty barras = datos.FindProperty("colorBarras");
+                if (barras == null) continue;
+                barras.colorValue = new Color(0.37f, 0.61f, 0.55f);
+                datos.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorSceneManager.MarkSceneDirty(escena);
+            EditorSceneManager.SaveScene(escena);
+        }
+        Debug.Log("[Colores] Listo: profesional y seguimiento con la gama del fondo.");
+    }
+
+    // Verde salvia y agua, alternados (la gama del fondo de estas pantallas): combinan con la tarjeta y con el globo
+    static Sprite[] FilasQueCombinan()
+    {
+        string[] nombres = { "salvia", "agua" };
+        var filas = new Sprite[nombres.Length];
+        for (int i = 0; i < nombres.Length; i++)
+        {
+            string ruta = "Assets/_Sprites/BOTONES/fila_" + nombres[i] + ".png";
+            Preparar(ruta);
+            var importador = (TextureImporter)AssetImporter.GetAtPath(ruta);
+            importador.spriteBorder = new Vector4(12, 12, 12, 12);
+            importador.SaveAndReimport();
+            filas[i] = AssetDatabase.LoadAssetAtPath<Sprite>(ruta);
+        }
+        return filas;
+    }
+
+    // Seguimiento: tarjeta pastel detrás del contenido, filas que combinan y textos oscuros
+    static void EmbellecerSeguimiento(Transform canvas)
+    {
+        Transform caja = canvas.Find("Caja");
+        Transform vieja = canvas.Find("Tarjeta");
+        if (vieja != null) Object.DestroyImmediate(vieja.gameObject);
+        Sprite panel = PanelProfesional();
+        if (panel != null && caja != null)
+        {
+            var tarjeta = new GameObject("Tarjeta", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)tarjeta.transform;
+            rect.SetParent(canvas, false);
+            var rectCaja = (RectTransform)caja;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = rectCaja.anchoredPosition;
+            rect.sizeDelta = rectCaja.sizeDelta + new Vector2(24, 16);   // justa: deja lugar abajo para Amancay
+            rect.SetSiblingIndex(caja.GetSiblingIndex());   // detrás del contenido
+            var imagen = tarjeta.GetComponent<Image>();
+            imagen.sprite = panel;
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 0.7f;          // borde más fino
+            imagen.raycastTarget = false;
+        }
+
+        // La caja blanca de antes tapaba la tarjeta: queda transparente
+        if (caja != null && caja.TryGetComponent(out Image blanca)) { blanca.color = new Color(1, 1, 1, 0); EditorUtility.SetDirty(blanca); }
+        PintarBotones(canvas, null);
+        foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
+            if (t.name == "Titulo" && t.TryGetComponent(out Text titulo)) { titulo.color = new Color(0.1f, 0.1f, 0.2f); EditorUtility.SetDirty(titulo); }
+    }
+
+    // Botones y filas en dos tonos que combinan: los botones comunes, pastilla lila; los muy anchos (filas,
+    // filtros, campos), la pastilla que se estira sin deformarse. Las filas de pacientes alternan lila y azul.
+    static void PintarBotones(Transform canvas, Sprite[] filasPacientes)
+    {
+        var filas = FilasQueCombinan();
+        Sprite lila = AssetDatabase.LoadAllAssetsAtPath("Assets/_Sprites/BOTONES/botones2.png").OfType<Sprite>()
+            .FirstOrDefault(sp => sp.name == "botones2_verde");   // el verde original de estas pantallas
+        foreach (Image imagen in canvas.GetComponentsInChildren<Image>(true))
+        {
+            if (imagen.sprite == null) continue;
+            string nombre = imagen.sprite.name;
+            if (!nombre.StartsWith("botones2") && !nombre.StartsWith("fila_")) continue;
+            var rect = imagen.rectTransform;
+            bool esPaciente = imagen.name.StartsWith("Paciente") && imagen.name.Length == 9 && char.IsDigit(imagen.name[8]);
+            if (esPaciente && filasPacientes != null)
+                imagen.sprite = filasPacientes[(imagen.name[8] - '0') % filasPacientes.Length];
+            else if (rect.sizeDelta.y > 0 && rect.sizeDelta.x / rect.sizeDelta.y > 6)
+                imagen.sprite = filas[0];
+            else if (lila != null)
+            {
+                imagen.sprite = lila;
+                imagen.type = Image.Type.Simple;
+                imagen.color = Color.white;
+                EditorUtility.SetDirty(imagen);
+                continue;
+            }
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 1;
+            imagen.color = Color.white;
+            EditorUtility.SetDirty(imagen);
+        }
+    }
+
+    // Tarjeta pastel detrás de la columna de la derecha, pacientes como pastillas de colores y textos oscuros
+    static void EmbellecerProfesional()
+    {
+        GameObject canvas = GameObject.Find("Canvas");
+        if (canvas == null) return;
+        Transform personaje = canvas.transform.Find("Personaje");
+        Transform vieja = canvas.transform.Find("Tarjeta");
+        if (vieja != null) Object.DestroyImmediate(vieja.gameObject);
+
+        Sprite panel = PanelProfesional();
+        if (panel != null)
+        {
+            var tarjeta = new GameObject("Tarjeta", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)tarjeta.transform;
+            rect.SetParent(canvas.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(187, -15);
+            rect.sizeDelta = new Vector2(370, 330);
+            if (personaje != null) rect.SetSiblingIndex(personaje.GetSiblingIndex());   // detrás del dino y de todo lo demás
+            var imagen = tarjeta.GetComponent<Image>();
+            imagen.sprite = panel;
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 0.7f;
+            imagen.raycastTarget = false;
+        }
+
+        // Pastillas propias que se estiran sin deformarse (las de botones2 se aplastaban en filas tan anchas)
+        var filas = FilasQueCombinan();
+
+        var oscuro = new Color(0.1f, 0.1f, 0.2f);
+        foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name.StartsWith("Paciente") && t.name.Length == 9 && char.IsDigit(t.name[8]) && t.TryGetComponent(out Image fondo))
+            {
+                Sprite s = filas[(t.name[8] - '0') % filas.Length];
+                if (s != null) { fondo.sprite = s; fondo.type = Image.Type.Sliced; fondo.pixelsPerUnitMultiplier = 1; fondo.color = Color.white; }
+                var fila = (RectTransform)t;
+                fila.sizeDelta = new Vector2(260, 28);   // más chicas, dentro de la tarjeta
+                fila.anchoredPosition = new Vector2(fila.anchoredPosition.x, 57 - 34 * (t.name[8] - '0'));   // separadas del título
+                foreach (Text texto in t.GetComponentsInChildren<Text>(true)) texto.color = oscuro;
+                EditorUtility.SetDirty(fondo);
+            }
+            if ((t.name == "Titulo" || t.name == "Datos" || t.name == "Estado" || t.name == "Instruccion" || t.name == "Pacientes" || t.name == "Explicacion")
+                && t.TryGetComponent(out Text letra))
+            {
+                letra.color = oscuro;
+                EditorUtility.SetDirty(letra);
+            }
+        }
+        PintarBotones(canvas.transform, filas);   // los botones combinan con las filas
+    }
+
+    // Títulos de profesional y seguimiento: van en una cinta lila sobre el borde de arriba de la tarjeta, con letra
+    // blanca y contorno oscuro. Toma la tarjeta donde esté (respeta lo que se haya movido a mano).
+    [MenuItem("appTEA/Dino/Mejorar titulos de profesionales")]
+    public static void MejorarTitulos()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        const string ruta = "Assets/_Sprites/BOTONES/cinta_profesional.png";
+        Preparar(ruta);
+        var importador = (TextureImporter)AssetImporter.GetAtPath(ruta);
+        importador.spriteBorder = new Vector4(16, 16, 16, 16);
+        importador.SaveAndReimport();
+        Sprite cinta = AssetDatabase.LoadAssetAtPath<Sprite>(ruta);
+        Font fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
+
+        foreach (var (escenaRuta, anchoCinta) in new[] { ("Assets/_Scenes/Profesional.unity", 330f), ("Assets/_Scenes/Seguimiento.unity", 460f) })
+        {
+            var escena = EditorSceneManager.OpenScene(escenaRuta);
+            GameObject canvas = GameObject.Find("Canvas");
+            Transform titulo = canvas != null ? canvas.transform.Find("Titulo") : null;
+            Transform tarjeta = null;
+            if (canvas != null)
+                foreach (Transform hijo in canvas.transform)
+                    if (hijo.name == "Tarjeta" && hijo.TryGetComponent(out Image img) && img.sprite != null
+                        && (img.sprite.name == "panel_ventana" || img.sprite.name == "panel_profesional")) tarjeta = hijo;
+            if (titulo == null || tarjeta == null || !titulo.TryGetComponent(out Text texto))
+            {
+                Debug.LogError("[Titulos] En " + escena.name + " no encontré el Titulo o la Tarjeta.");
+                continue;
+            }
+            var rectTarjeta = (RectTransform)tarjeta;
+            float arriba = rectTarjeta.anchoredPosition.y + rectTarjeta.sizeDelta.y / 2;
+            var lugar = new Vector2(rectTarjeta.anchoredPosition.x, arriba + 4);   // montada sobre el borde de arriba
+
+            Transform vieja = canvas.transform.Find("CintaTitulo");
+            if (vieja != null) Object.DestroyImmediate(vieja.gameObject);
+            var objeto = new GameObject("CintaTitulo", typeof(RectTransform), typeof(Image));
+            var rectCinta = (RectTransform)objeto.transform;
+            rectCinta.SetParent(canvas.transform, false);
+            rectCinta.anchorMin = rectCinta.anchorMax = new Vector2(0.5f, 0.5f);
+            rectCinta.anchoredPosition = lugar;
+            rectCinta.sizeDelta = new Vector2(Mathf.Min(anchoCinta, rectTarjeta.sizeDelta.x - 30), 48);
+            rectCinta.SetSiblingIndex(tarjeta.GetSiblingIndex() + 1);
+            var imagen = objeto.GetComponent<Image>();
+            imagen.sprite = cinta;
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 1;
+            imagen.raycastTarget = false;
+
+            var rectTitulo = (RectTransform)titulo;
+            rectTitulo.anchoredPosition = lugar + new Vector2(0, 2);
+            rectTitulo.sizeDelta = rectCinta.sizeDelta - new Vector2(36, 10);
+            titulo.SetSiblingIndex(objeto.transform.GetSiblingIndex() + 1);
+            if (fuente != null) texto.font = fuente;
+            texto.color = Color.white;
+            texto.alignment = TextAnchor.MiddleCenter;
+            texto.resizeTextForBestFit = true;
+            texto.resizeTextMinSize = 14;
+            texto.resizeTextMaxSize = 28;
+            texto.fontSize = 28;
+            var contorno = ConfiguradorCuentas.Componente<Outline>(titulo.gameObject);
+            contorno.effectColor = new Color(0.16f, 0.12f, 0.3f, 1f);
+            contorno.effectDistance = new Vector2(2, -2);
+            EditorUtility.SetDirty(texto);
+
+            EditorSceneManager.MarkSceneDirty(escena);
+            EditorSceneManager.SaveScene(escena);
+        }
+        Debug.Log("[Titulos] Listo: títulos en cinta en profesional y seguimiento.");
+    }
+
+    // Seguimiento: la tarjeta se alarga hacia abajo y Amancay con su globo quedan adentro, en una franja
+    // debajo de los botones. Toma la tarjeta donde esté; solo cambia la altura de la tarjeta y el lugar del dino.
+    [MenuItem("appTEA/Dino/Amancay dentro de la tarjeta del seguimiento")]
+    public static void AmancayDentroDelSeguimiento()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Seguimiento.unity");
+        GameObject canvas = GameObject.Find("Canvas");
+        RectTransform tarjeta = null;
+        if (canvas != null)
+            foreach (Transform hijo in canvas.transform)
+                if (hijo.name == "Tarjeta" && hijo.TryGetComponent(out Image img) && img.sprite != null && img.sprite.name.StartsWith("panel_")) tarjeta = (RectTransform)hijo;
+        var dino = canvas != null ? canvas.transform.Find("Personaje") as RectTransform : null;
+        var globo = canvas != null ? canvas.transform.Find("GloboDino") as RectTransform : null;
+        if (tarjeta == null || dino == null || globo == null)
+        {
+            Debug.LogError("[Dino] En Seguimiento falta la Tarjeta, el dino o su globo.");
+            return;
+        }
+
+        // El contenido (cada panel y la caja) se achica al 90 % y sube un poco: deja una franja abajo para Amancay
+        foreach (string nombre in new[] { "Caja", "PanelClave", "PanelHistorial", "PanelDetalle", "PanelEvolucion", "PanelReportes" })
+        {
+            var panel = canvas.transform.Find(nombre) as RectTransform;
+            if (panel == null) continue;
+            panel.localScale = Vector3.one * 0.9f;
+            if (nombre != "Caja") panel.anchoredPosition = new Vector2(panel.anchoredPosition.x, 6);
+        }
+
+        // La tarjeta: el borde de arriba queda igual y el de abajo no pasa del dibujo del fondo (termina en -195)
+        const float abajo = -190, franja = -157;   // los botones ahora terminan en -126
+        float arriba = tarjeta.anchoredPosition.y + tarjeta.sizeDelta.y / 2;
+        tarjeta.sizeDelta = new Vector2(tarjeta.sizeDelta.x, arriba - abajo);
+        tarjeta.anchoredPosition = new Vector2(tarjeta.anchoredPosition.x, (arriba + abajo) / 2);
+
+        // Amancay a la izquierda de la franja y el globo a su lado, todo adentro del borde
+        float izquierda = tarjeta.anchoredPosition.x - tarjeta.sizeDelta.x / 2 + 24;
+        float derecha = tarjeta.anchoredPosition.x + tarjeta.sizeDelta.x / 2 - 24;
+        dino.sizeDelta = new Vector2(50, 47);
+        dino.anchoredPosition = new Vector2(izquierda + 30, franja);
+        float ancho = derecha - (izquierda + 60 + 16), alto = 40;
+        globo.sizeDelta = new Vector2(ancho, alto);
+        globo.localScale = Vector3.one;
+        globo.anchoredPosition = new Vector2(izquierda + 60 + 16 + ancho / 2, franja);
+        foreach (Transform parte in globo)
+        {
+            var rect = (RectTransform)parte;
+            if (parte.name == "Caja") rect.sizeDelta = new Vector2(ancho, alto);
+            if (parte.name == "Pico") rect.anchoredPosition = new Vector2(-ancho / 2, 0);
+        }
+        foreach (Text texto in globo.GetComponentsInChildren<Text>(true))
+        {
+            texto.rectTransform.sizeDelta = new Vector2(ancho - 20, alto - 6);
+            texto.resizeTextMaxSize = 18;
+            EditorUtility.SetDirty(texto);
+        }
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Dino] Listo: Amancay dentro de la tarjeta del seguimiento.");
+    }
+
+    // Letras más claras en profesional y seguimiento: la fuente de píxeles se dibuja nítida (sin suavizar), los
+    // textos de filas y botones son más grandes y todos van en un verde muy oscuro que combina con el fondo.
+    // No mueve nada.
+    [MenuItem("appTEA/Dino/Mejorar letras de profesionales")]
+    public static void MejorarLetras()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if (AssetImporter.GetAtPath(ConfiguradorPausa.RutaFuente) is TrueTypeFontImporter letra
+            && letra.fontRenderingMode != FontRenderingMode.HintedRaster)
+        {
+            letra.fontRenderingMode = FontRenderingMode.HintedRaster;   // bordes duros, como el resto del pixel art
+            letra.SaveAndReimport();
+        }
+        var oscuro = new Color(0.1f, 0.18f, 0.15f);
+        foreach (string ruta in new[] { "Assets/_Scenes/Profesional.unity", "Assets/_Scenes/Seguimiento.unity" })
+        {
+            var escena = EditorSceneManager.OpenScene(ruta);
+            foreach (Text texto in Object.FindObjectsByType<Text>(FindObjectsInactive.Include))
+            {
+                Transform t = texto.transform;
+                if (t.name == "Titulo")
+                {
+                    if (t.TryGetComponent(out Outline contorno)) contorno.effectColor = new Color(0.1f, 0.2f, 0.18f);
+                    continue;
+                }
+                if (t.GetComponentInParent<DinoQueResponde>(true) != null || (t.parent != null && t.parent.parent != null && t.parent.parent.name == "GloboDino"))
+                    continue;   // el globo de Amancay ya está bien
+                float alto = texto.rectTransform.rect.height;
+                if (alto < 22) continue;   // números de los gráficos y fechas chiquitas: quedan como están
+                bool enBoton = t.GetComponentInParent<Button>(true) != null || t.GetComponentInParent<InputField>(true) != null;
+                int tope = enBoton ? 18 : Mathf.Max(texto.fontSize, 17);
+                texto.resizeTextForBestFit = true;
+                texto.resizeTextMinSize = 11;
+                texto.resizeTextMaxSize = tope;
+                texto.fontSize = tope;
+                if (t.GetComponentInParent<InputField>(true) == null || t.name != "Placeholder") texto.color = oscuro;
+                EditorUtility.SetDirty(texto);
+            }
+            EditorSceneManager.MarkSceneDirty(escena);
+            EditorSceneManager.SaveScene(escena);
+        }
+        Debug.Log("[Letras] Listo: letras más claras en profesional y seguimiento.");
+    }
+
+    // El dino de la ayuda y del armado de reportes, más grande (se corre un poco a la izquierda para no tapar el globo)
+    [MenuItem("appTEA/Dino/Dino mas grande en reportes")]
+    public static void DinoMasGrandeEnReportes()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Seguimiento.unity");
+        var reportes = Object.FindFirstObjectByType<PanelReportes>(FindObjectsInactive.Include);
+        if (reportes == null) { Debug.LogError("[Dino] No encontré PanelReportes."); return; }
+        int cambiados = 0;
+        foreach (Transform t in reportes.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name != "Dino") continue;
+            var rect = (RectTransform)t;
+            if (rect.localScale.x < 1.3f)
+            {
+                rect.localScale = Vector3.one * 1.35f;
+                rect.anchoredPosition += new Vector2(-18, 0);
+            }
+            cambiados++;
+        }
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Dino] Dinos de reportes agrandados: " + cambiados);
+    }
+
+    // Reporte nuevo: una fila de botones para elegir los juegos (encendido = entra en el reporte). Sube las fechas y
+    // achica el dino y su globo para que todo entre. Se puede correr más de una vez.
+    [MenuItem("appTEA/Dino/Elegir juegos en reportes")]
+    public static void ElegirJuegosEnReportes()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Seguimiento.unity");
+        var reportes = Object.FindFirstObjectByType<PanelReportes>(FindObjectsInactive.Include);
+        if (reportes == null) { Debug.LogError("[Reportes] No encontré PanelReportes."); return; }
+        var datos = new SerializedObject(reportes);
+        var nuevo = (datos.FindProperty("panelNuevo").objectReferenceValue as GameObject)?.transform;
+        var modelo = datos.FindProperty("botonCancelar").objectReferenceValue as Button;
+        if (nuevo == null || modelo == null) { Debug.LogError("[Reportes] Falta el panel Nuevo o su botón Atrás."); return; }
+
+        void Mover(string nombre, float y)
+        {
+            var rect = nuevo.Find(nombre) as RectTransform;
+            if (rect != null) rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+        }
+        Mover("TextoDesde", 112); Mover("Desde", 112);
+        Mover("TextoHasta", 76); Mover("Hasta", 76);
+
+        // Fila de juegos
+        Transform vieja = nuevo.Find("Juegos");
+        if (vieja != null) Object.DestroyImmediate(vieja.gameObject);
+        // Una grilla de 3 + 2 casillas grandes, cada una con su cuadradito que se tilda
+        RectTransform fila = ConfiguradorCompletar.CrearRect("Juegos", nuevo, new Vector2(0, 22), new Vector2(620, 70));
+        var filas = FilasQueCombinan();
+        var botones = new Object[Reportes.Elegibles.Count];
+        for (int i = 0; i < botones.Length; i++)
+        {
+            GameObject copia = Object.Instantiate(modelo.gameObject, fila);
+            copia.name = "Juego" + i;
+            var rect = (RectTransform)copia.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(196, 30);
+            int columna = i < 3 ? i : i - 3;
+            rect.anchoredPosition = i < 3 ? new Vector2(-204 + columna * 204, 17) : new Vector2(-102 + columna * 204, -19);
+            var boton = copia.GetComponent<Button>();
+            boton.onClick = new Button.ButtonClickedEvent();   // sin el "Atrás" del modelo
+            var imagen = copia.GetComponent<Image>();
+            imagen.sprite = filas[0];
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 1;
+            Text texto = copia.GetComponentInChildren<Text>(true);
+            texto.text = FormatoPanel.NombreJuego(Reportes.Elegibles[i].ToString());
+            var textoRect = texto.rectTransform;
+            textoRect.anchorMin = Vector2.zero; textoRect.anchorMax = Vector2.one;
+            textoRect.offsetMin = new Vector2(34, 2); textoRect.offsetMax = new Vector2(-8, -2);
+            texto.alignment = TextAnchor.MiddleLeft;
+            texto.resizeTextForBestFit = true;
+            texto.resizeTextMinSize = 10;
+            texto.resizeTextMaxSize = 16;
+
+            // La casilla: cuadrado claro con borde, y adentro el tilde (un cuadrado oscuro) si está elegido
+            RectTransform casilla = ConfiguradorCompletar.CrearRect("Casilla", rect, Vector2.zero, new Vector2(18, 18));
+            casilla.anchorMin = casilla.anchorMax = new Vector2(0, 0.5f);
+            casilla.anchoredPosition = new Vector2(18, 0);
+            var fondoCasilla = casilla.gameObject.AddComponent<Image>();
+            fondoCasilla.color = new Color(0.97f, 0.98f, 0.95f);
+            fondoCasilla.raycastTarget = false;
+            var bordeCasilla = casilla.gameObject.AddComponent<Outline>();
+            bordeCasilla.effectColor = new Color(0.1f, 0.2f, 0.18f);
+            bordeCasilla.effectDistance = new Vector2(2, -2);
+            RectTransform tilde = ConfiguradorCompletar.CrearRect("Tilde", casilla, Vector2.zero, new Vector2(10, 10));
+            var imagenTilde = tilde.gameObject.AddComponent<Image>();
+            imagenTilde.color = new Color(0.18f, 0.42f, 0.37f);
+            imagenTilde.raycastTarget = false;
+            botones[i] = boton;
+        }
+        ConfiguradorPerfiles.Lista(reportes, "botonesJuegos", botones);
+
+        // El dino y su globo, debajo de los juegos
+        Transform grupo = nuevo.Find("DinoHablando");
+        if (grupo != null)
+        {
+            if (grupo.Find("Dino") is RectTransform dino) { dino.localScale = Vector3.one; dino.sizeDelta = new Vector2(96, 96); dino.anchoredPosition = new Vector2(-250, -78); }
+            if (grupo.Find("Globo") is RectTransform globo)
+            {
+                globo.anchoredPosition = new Vector2(60, -78);
+                globo.sizeDelta = new Vector2(500, 68);
+                if (globo.Find("Texto") is RectTransform texto) texto.sizeDelta = new Vector2(476, 56);
+            }
+            if (grupo.Find("Pico") is RectTransform pico) pico.anchoredPosition = new Vector2(60 - 250, -78);
+            foreach (Text texto in grupo.GetComponentsInChildren<Text>(true))
+                if (texto.text.StartsWith("¡Hola!")) { texto.text = ExplicacionMetricas.Reporte; EditorUtility.SetDirty(texto); }
+        }
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Reportes] Listo: se pueden elegir los juegos del reporte.");
+    }
+
+    // El reporte, de otra forma: arriba el período y tres cifras grandes (partidas, tiempo, aciertos); en el medio el
+    // juego y la métrica; abajo el gráfico en su tarjeta y, al lado, la comparación destacada. Se puede correr de nuevo.
+    [MenuItem("appTEA/Dino/Nuevo diseno del reporte")]
+    public static void NuevoDisenoDelReporte()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Seguimiento.unity");
+        var reportes = Object.FindFirstObjectByType<PanelReportes>(FindObjectsInactive.Include);
+        if (reportes == null) { Debug.LogError("[Reportes] No encontré PanelReportes."); return; }
+        var datos = new SerializedObject(reportes);
+        var ver = (datos.FindProperty("panelVer").objectReferenceValue as GameObject)?.transform;
+        if (ver == null) { Debug.LogError("[Reportes] Falta el panel Ver."); return; }
+        var fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
+        var oscuro = new Color(0.1f, 0.18f, 0.15f);
+        var crema = new Color(0.97f, 0.98f, 0.95f);
+        var filas = FilasQueCombinan();
+
+        foreach (string vieja in new[] { "Cifras", "TarjetaGrafico", "TarjetaComparacion" })
+        {
+            Transform t = ver.Find(vieja);
+            if (t != null) Object.DestroyImmediate(t.gameObject);
+        }
+
+        RectTransform Ubicar(string nombre, float x, float y, float ancho, float alto)
+        {
+            var rect = ver.Find(nombre) as RectTransform;
+            if (rect == null) { Debug.LogWarning("[Reportes] No encontré " + nombre); return null; }
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(ancho, alto);
+            return rect;
+        }
+        Text Letra(RectTransform rect, int tamano, TextAnchor alineado, bool negrita = false)
+        {
+            if (rect == null) return null;
+            Text texto = rect.GetComponent<Text>();
+            if (texto == null) return null;
+            texto.resizeTextForBestFit = false;
+            texto.fontSize = tamano;
+            texto.alignment = alineado;
+            texto.color = oscuro;
+            texto.supportRichText = true;
+            texto.fontStyle = negrita ? FontStyle.Bold : FontStyle.Normal;
+            return texto;
+        }
+        Image Tarjeta(string nombre, Vector2 lugar, Vector2 tamano, Sprite dibujo, Color color)
+        {
+            RectTransform rect = ConfiguradorCompletar.CrearRect(nombre, ver, lugar, tamano);
+            rect.SetAsFirstSibling();   // detrás de los textos
+            var imagen = rect.gameObject.AddComponent<Image>();
+            imagen.sprite = dibujo;
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 1;
+            imagen.color = color;
+            imagen.raycastTarget = false;
+            return imagen;
+        }
+
+        // Arriba: el período y las tres cifras
+        Letra(Ubicar("Resumen", 0, 120, 620, 22), 16, TextAnchor.MiddleCenter, true);
+        RectTransform grupo = ConfiguradorCompletar.CrearRect("Cifras", ver, new Vector2(0, 84), new Vector2(620, 52));
+        var textos = new Object[3];
+        for (int i = 0; i < 3; i++)
+        {
+            RectTransform caja = ConfiguradorCompletar.CrearRect("Cifra" + i, grupo, new Vector2(-206 + i * 206, 0), new Vector2(196, 56));
+            var fondo = caja.gameObject.AddComponent<Image>();
+            fondo.sprite = filas[1];
+            fondo.type = Image.Type.Sliced;
+            fondo.pixelsPerUnitMultiplier = 1;
+            fondo.raycastTarget = false;
+            Text texto = ConfiguradorCompletar.CrearTexto("Texto", caja, "", Vector2.zero, new Vector2(186, 52), 13, fuente);
+            texto.alignment = TextAnchor.MiddleCenter;
+            texto.color = oscuro;
+            texto.supportRichText = true;
+            texto.lineSpacing = 0.85f;
+            texto.resizeTextForBestFit = false;
+            textos[i] = texto;
+        }
+        ConfiguradorPerfiles.Lista(reportes, "cifras", textos);
+
+        // El juego y qué se mira, y los promedios de ese juego
+        Ubicar("BotonJuego", -152, 40, 296, 30);
+        Ubicar("BotonMetrica", 152, 40, 296, 30);
+        Letra(Ubicar("Datos", 0, 8, 620, 32), 13, TextAnchor.MiddleCenter);
+
+        // Gráfico en su tarjeta, a la izquierda
+        Tarjeta("TarjetaGrafico", new Vector2(-104, -62), new Vector2(412, 92), PanelProfesional(), crema)
+            .pixelsPerUnitMultiplier = 2;   // borde más finito, la tarjeta es baja
+        Ubicar("Grafico", -96, -54, 370, 62);
+        Letra(Ubicar("Maximo", -296, -24, 30, 16), 11, TextAnchor.MiddleRight, true);
+        Letra(Ubicar("Primera", -220, -98, 120, 14), 11, TextAnchor.MiddleLeft);
+        Letra(Ubicar("Ultima", 30, -98, 120, 14), 11, TextAnchor.MiddleRight);
+
+        // La comparación, destacada a la derecha
+        Tarjeta("TarjetaComparacion", new Vector2(206, -62), new Vector2(196, 92), filas[0], Color.white);
+        Text comparacion = Letra(Ubicar("Comparacion", 206, -62, 180, 82), 14, TextAnchor.MiddleCenter);
+        if (comparacion != null)
+        {
+            comparacion.resizeTextForBestFit = true;
+            comparacion.resizeTextMinSize = 9;
+            comparacion.resizeTextMaxSize = 14;
+        }
+
+        // Observación y botones, abajo
+        Ubicar("Observaciones", 0, -126, 600, 26);
+        Letra(Ubicar("Nota", 0, -126, 610, 26), 12, TextAnchor.MiddleCenter);
+
+        // Los botones bajan un poco: abajo sobraba lugar
+        foreach (string boton in new[] { "BotonCerrar", "BotonComoSeMide", "BotonGuardar", "BotonCompartir" })
+            if (ver.Find(boton) is RectTransform rect) rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -158);
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Reportes] Listo: nuevo diseño del reporte.");
+    }
+
     // Ventana de dificultad: panel pastel redondeado (se tiñe con el color de la pantalla) en vez del gris con marco negro
     [MenuItem("appTEA/Dino/Mejorar ventana de dificultad")]
     public static void MejorarVentanaDeDificultad()
