@@ -60,6 +60,11 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData evento)
     {
         if (DinoCaminante.Caminando) return;
+        if (!esAmancay && TiempoDeJuego.DormidoAca)
+        {
+            Decir(LimiteDeTiempo.FraseDormido(toques++));
+            return;
+        }
         Decir(esAmancay ? FrasesDeAmancay.Consejo(toques++) : FrasesDelDino.Tocar(VestidorDelDino.Nombre, toques++), true);
     }
 

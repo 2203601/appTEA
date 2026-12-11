@@ -19,6 +19,12 @@ public class NavegacionUI : MonoBehaviour
     // Pantalla de inicio: botón de juegos
     public void IrAMenu()
     {
+        // Con el tiempo de hoy terminado, el dino duerme y no se va al menú
+        if (!TiempoDeJuego.PuedeJugar())
+        {
+            TiempoDeJuego.AvisarDormido();
+            return;
+        }
         DinoCaminante.Ir("Menu");
     }
 

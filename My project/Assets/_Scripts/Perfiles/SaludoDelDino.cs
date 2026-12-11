@@ -25,6 +25,11 @@ public class SaludoDelDino : MonoBehaviour
                 if (conConfeti && confeti != null) confeti.Play();
             }
         }
+        if (!esSesion && TiempoDeJuego.DormidoAca)
+        {
+            dino.Decir(LimiteDeTiempo.FraseDormido(numero));
+            return;
+        }
         dino.Decir(frase, true);
     }
 }
