@@ -942,6 +942,57 @@ public static class ConfiguradorArmario
     [MenuItem("appTEA/Dino/Probar limite: reiniciar el tiempo de hoy", true)]
     static bool SoloEnPlay() => Application.isPlaying;
 
+    // Portada de la app (escena INICIO): la frase del amancay debajo del título. La portada usa dibujos sueltos,
+    // no interfaz, así que la frase va en un Canvas propio puesto en el mundo, para quedar siempre bajo el título.
+    // También saca la frase de PantallaInicio, donde se había puesto primero.
+    [MenuItem("appTEA/Dino/Poner frase del amancay en la portada")]
+    public static void AgregarFraseDelAmancay()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        var anterior = EditorSceneManager.OpenScene("Assets/_Scenes/PantallaInicio.unity");
+        foreach (GameObject raiz in anterior.GetRootGameObjects())
+        {
+            Transform sobra = raiz.transform.Find("FraseAmancay");
+            if (sobra == null) continue;
+            Object.DestroyImmediate(sobra.gameObject);
+            EditorSceneManager.MarkSceneDirty(anterior);
+            EditorSceneManager.SaveScene(anterior);
+        }
+
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/INICIO.unity");
+        foreach (GameObject raiz in escena.GetRootGameObjects())
+            if (raiz.name == "FrasePortada") Object.DestroyImmediate(raiz);
+        GameObject titulo = GameObject.Find("Titulo");
+        var dibujo = titulo != null ? titulo.GetComponent<SpriteRenderer>() : null;
+        if (dibujo == null) { Debug.LogError("[Frase] No encontré el título de la portada."); return; }
+
+        var lienzo = new GameObject("FrasePortada", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        var canvas = lienzo.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.sortingLayerID = dibujo.sortingLayerID;
+        canvas.sortingOrder = dibujo.sortingOrder + 1;
+        lienzo.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3;   // letra nítida
+        var rect = (RectTransform)lienzo.transform;
+        rect.sizeDelta = new Vector2(720, 60);
+        rect.localScale = Vector3.one / 60f;
+        rect.position = new Vector3(dibujo.bounds.center.x, dibujo.bounds.min.y - 0.55f, 0);
+
+        var fuente = AssetDatabase.LoadAssetAtPath<Font>(ConfiguradorPausa.RutaFuente);
+        Text frase = ConfiguradorCompletar.CrearTexto("Texto", rect, "Cada flor crece a su tiempo.",
+            Vector2.zero, new Vector2(720, 56), 34, fuente);
+        frase.alignment = TextAnchor.MiddleCenter;
+        frase.color = new Color(0.1f, 0.18f, 0.15f);
+        frase.raycastTarget = false;
+        frase.resizeTextForBestFit = false;
+        frase.horizontalOverflow = HorizontalWrapMode.Overflow;
+        frase.gameObject.AddComponent<FraseFlotante>();
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Frase] Listo: frase del amancay en la portada.");
+    }
+
     // Administrador: botón "Dejar en revisión" (resultado dudoso) debajo de Aprobar / Rechazar.
     // Copia Rechazar; Volver baja un renglón para hacerle lugar. Nada más se mueve.
     [MenuItem("appTEA/Dino/Agregar boton en revision en administrador")]

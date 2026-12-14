@@ -7,13 +7,17 @@ using UnityEngine.UI;
 // cambia el material de los fondos, los botones y el dino y, si hay intensidad, del resto de los dibujos.
 public class AplicadorDeApariencia : MonoBehaviour
 {
-    const float MezclaDelFondo = 0.55f;   // cuánto tiñe el color elegido: deja ver el dibujo original
+    const float MezclaDelFondo = 0.3f;   // cuánto tiñe el color elegido: deja ver el dibujo original
     const float MezclaDelBoton = 0.8f;    // los botones tiñen más, para que se distingan del fondo
     const float Intervalo = 0.2f;   // para alcanzar lo que se crea después (cartas, piezas, listas)
 
     static AplicadorDeApariencia instancia;
 
     Material fondo, boton, dino, resto;
+    readonly Dictionary<string, Material> cielo = new Dictionary<string, Material>();   // uno por color de la gama
+    string gama = Apariencia.Original;                                                 // la combinación del fondo elegido
+    Shader sombreador;
+    Apariencia.Intensidad intensidadActual;
     bool usarFondo, usarDino, usarResto;
     bool hayPrevia;
     int previaFondo, previaIntensidad, previaDino;
@@ -29,6 +33,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         var objeto = new GameObject("AplicadorDeApariencia");
         DontDestroyOnLoad(objeto);
         instancia = objeto.AddComponent<AplicadorDeApariencia>();
+        instancia.sombreador = shader;
         instancia.fondo = new Material(shader);
         instancia.boton = new Material(shader);
         instancia.dino = new Material(shader);
@@ -80,6 +85,7 @@ public class AplicadorDeApariencia : MonoBehaviour
         usarFondo = f > 0 || i > 0;
         usarDino = ColorDelDino > 0 || i > 0;
         usarResto = i > 0;
+        gama = Apariencia.Fondos[f].Id;
 
         foreach (var imagen in FindObjectsByType<Image>(FindObjectsInactive.Include)) Pintar(imagen, imagen.sprite);
         foreach (var texto in FindObjectsByType<Text>(FindObjectsInactive.Include)) Pintar(texto, null);
@@ -121,15 +127,33 @@ public class AplicadorDeApariencia : MonoBehaviour
         i = Apariencia.IndiceIntensidad(intensidadId);
     }
 
+    static void Intensificar(Material material, Apariencia.Intensidad i)
+    {
+        material.SetFloat("_Saturacion", i.Saturacion);
+        material.SetFloat("_Contraste", i.Contraste);
+        material.SetFloat("_Brillo", i.Brillo);
+        material.SetFloat("_Tinte", i.Tinte);
+    }
+
+    // El material de un color de la gama Cielo; se crea la primera vez que hace falta
+    Material DeCielo(Cielo.Color color)
+    {
+        if (cielo.TryGetValue(color.Clave, out Material material)) return material;
+        material = new Material(sombreador);
+        material.SetFloat("_Pintar", 1);
+        material.SetVector("_PintarColor", Tono(new[] { color.R, color.G, color.B }));
+        material.SetFloat("_PintarReferencia", color.Referencia);
+        material.SetFloat("_Paisaje", color.Paisaje);
+        Intensificar(material, intensidadActual);
+        cielo[color.Clave] = material;
+        return material;
+    }
+
     void Preparar(Apariencia.Fondo f, Apariencia.Intensidad i)
     {
-        foreach (Material material in new[] { fondo, boton, dino, resto })
-        {
-            material.SetFloat("_Saturacion", i.Saturacion);
-            material.SetFloat("_Contraste", i.Contraste);
-            material.SetFloat("_Brillo", i.Brillo);
-            material.SetFloat("_Tinte", i.Tinte);
-        }
+        intensidadActual = i;
+        foreach (Material material in new[] { fondo, boton, dino, resto }) Intensificar(material, i);
+        foreach (Material material in cielo.Values) Intensificar(material, i);
         Teñir(fondo, f, MezclaDelFondo);
         Teñir(boton, f, MezclaDelBoton);
 
@@ -151,9 +175,11 @@ public class AplicadorDeApariencia : MonoBehaviour
     static Vector4 Tono(int[] rgb) => new Vector4(rgb[0] / 255f, rgb[1] / 255f, rgb[2] / 255f, 1);
 
     // El material que le toca a un dibujo según su imagen; null si va sin cambios
-    Material Para(Sprite sprite)
+    Material Para(Sprite sprite, Transform objeto)
     {
         string nombre = sprite != null ? sprite.name : "";
+        Cielo.Color color = Cielo.Para(nombre, objeto.name, objeto.GetSiblingIndex(), gama);
+        if (color != null) return DeCielo(color);
         if (nombre.StartsWith("fondoinicio") || nombre.StartsWith("fondoiniciarsesion") || nombre.StartsWith("fondomemocard"))
             return usarFondo ? fondo : null;
         if (nombre.StartsWith("dino_animacion") || nombre.StartsWith("dino_caminata")) return usarDino ? dino : null;
@@ -164,7 +190,8 @@ public class AplicadorDeApariencia : MonoBehaviour
         return usarResto ? resto : null;
     }
 
-    bool EsMio(Material material) => material == fondo || material == boton || material == dino || material == resto;
+    bool EsMio(Material material) => material == fondo || material == boton || material == dino || material == resto ||
+                                     cielo.ContainsValue(material);
 
     // El globo de texto del dino (la caja y el piquito) se tiñe como los botones; el texto no
     static bool EsGlobo(Graphic grafico) =>
@@ -175,14 +202,14 @@ public class AplicadorDeApariencia : MonoBehaviour
         // Lo que ya tiene un material propio se deja como está
         bool mio = EsMio(grafico.material);
         if (!mio && grafico.material != grafico.defaultMaterial) return;
-        Material nuevo = EsGlobo(grafico) ? (usarFondo ? boton : null) : Para(sprite);
+        Material nuevo = EsGlobo(grafico) ? (usarFondo ? boton : null) : Para(sprite, grafico.transform);
         if (nuevo != null) { if (grafico.material != nuevo) grafico.material = nuevo; }
         else if (mio) grafico.material = null;
     }
 
     void Pintar(SpriteRenderer dibujo)
     {
-        Material nuevo = Para(dibujo.sprite);
+        Material nuevo = Para(dibujo.sprite, dibujo.transform);
         bool mio = EsMio(dibujo.sharedMaterial);
         if (nuevo != null)
         {
