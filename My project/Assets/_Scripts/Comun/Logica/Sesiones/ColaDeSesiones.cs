@@ -21,6 +21,12 @@ public class ColaDeSesiones
         public string Payload;
     }
 
+    // En los juegos de a dos hay dos envíos con el mismo id de sesión: los distingue el lugar del jugador
+    static bool EsDelSegundo(string payload) => payload.Contains("\"player_slot\":2");
+
+    bool Repetida(Guid id, string payload) =>
+        pendientes.Exists(e => e.SesionId == id && EsDelSegundo(e.Payload) == EsDelSegundo(payload));
+
     readonly List<Entrada> pendientes = new List<Entrada>();
     readonly List<Guid> rechazadas = new List<Guid>();
     readonly IAlmacenDeCola almacen;
@@ -34,8 +40,9 @@ public class ColaDeSesiones
         {
             int tab = linea.IndexOf('\t');
             if (tab <= 0 || !Guid.TryParse(linea.Substring(0, tab), out Guid id)) continue;   // línea dañada: se descarta
-            if (pendientes.Exists(e => e.SesionId == id)) continue;
-            pendientes.Add(new Entrada { SesionId = id, Payload = linea.Substring(tab + 1) });
+            string payload = linea.Substring(tab + 1);
+            if (Repetida(id, payload)) continue;
+            pendientes.Add(new Entrada { SesionId = id, Payload = payload });
         }
     }
 
@@ -45,9 +52,10 @@ public class ColaDeSesiones
     public bool Encolar(Guid perfilId, SesionDeJuego sesion)
     {
         if (ContratoSubida.Validar(perfilId, sesion).Count > 0) return false;
-        if (pendientes.Exists(e => e.SesionId == sesion.Id)) return false;
+        string payload = ContratoSubida.ConstruirPayload(perfilId, sesion);
+        if (Repetida(sesion.Id, payload)) return false;
 
-        pendientes.Add(new Entrada { SesionId = sesion.Id, Payload = ContratoSubida.ConstruirPayload(perfilId, sesion) });
+        pendientes.Add(new Entrada { SesionId = sesion.Id, Payload = payload });
         Persistir();
         return true;
     }

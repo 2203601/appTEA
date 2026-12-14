@@ -131,6 +131,11 @@ public static class FormatoPanel
                 ("salidas", "Salidas del camino", ""), ("salida_max_pct", "Mayor distancia fuera del camino", " % de la figura"),
                 ("frenos", "Frenos", ""), ("frenado_total_seg", "Tiempo frenado", " s")
             };
+        if (juego == IdsDeJuegos.Objetos)
+            return new[]
+            {
+                ("espera_tolerada_seg", "Esperó con el dedo apoyado", " s"), ("levantadas_antes", "Levantó el dedo antes", "")
+            };
         return new (string, string, string)[0];
     }
 

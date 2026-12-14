@@ -11,6 +11,7 @@ public class SesionDeJuego
     public int DuracionActivaSeg { get; set; }      // tiempo activo, sin contar la pausa
     public int PausadoSeg { get; set; }
     public bool Completada { get; set; }
+    public int Jugador { get; set; } = 1;          // 2 = la otra persona de un juego de a dos
     public string Dificultad { get; set; }          // facil, medio o dificil
     public int? Nivel { get; set; }
     public MetricasSesion Metricas { get; set; }

@@ -22,6 +22,14 @@ public class PanelFinJuego : MonoBehaviour
     {
         panel.SetActive(false);
         botonMenu.onClick.AddListener(VolverAlMenu);
+        // "Volver al menú" entra entero: la letra se achica si hace falta
+        Text rotulo = botonMenu.GetComponentInChildren<Text>(true);
+        if (rotulo != null)
+        {
+            rotulo.resizeTextForBestFit = true;
+            rotulo.resizeTextMinSize = 16;
+            rotulo.resizeTextMaxSize = rotulo.fontSize;
+        }
     }
 
     public void Mostrar()

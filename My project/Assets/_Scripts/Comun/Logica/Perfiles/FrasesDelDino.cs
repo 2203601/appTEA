@@ -57,6 +57,7 @@ public static class FrasesDelDino
             case "piezas": return "Agarrá una pieza y ponela donde le toca. ¡Es como un rompecabezas!";
             case "emociones": return "Vamos a mirar caritas. ¿Cómo se sentirá? ¡Ayudame a adivinar!";
             case "completar": return "Se perdió una letra o un número. ¡Ayudame a encontrarlo!";
+            case "objetos": return "Hay cosas escondidas. ¡Busquemos de a uno, por turnos!";
             default: return "¡Vamos a jugar!";
         }
     }
