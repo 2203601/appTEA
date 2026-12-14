@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -79,15 +80,28 @@ public class FormularioRegistroProfesional : MonoBehaviour
         {
             if (this == null) return;
 
-            // Si el proyecto no pide confirmar el correo, la sesión ya queda iniciada
-            if (bien && ServicioAutenticacion.Instancia.HaySesion)
+            if (bien)
             {
-                TipoDeCuenta.Guardar(ServicioAutenticacion.Instancia.Sesion.UsuarioId, TipoCuenta.Profesional);
-                SceneManager.LoadScene(Flujo.EscenaProfesional);
+                StartCoroutine(TerminarRegistro(aviso));
                 return;
             }
             mensaje.text = aviso;
-            botonCrear.interactable = !bien;
+            botonCrear.interactable = true;
         });
+    }
+
+    // Con la cuenta creada se vuelve a iniciar sesión. Si el registro dejó la sesión abierta, primero se guarda
+    // la solicitud (para que el administrador ya la vea) y se cierra. Si el proyecto pide confirmar el correo no
+    // hay sesión: la solicitud se guarda en el primer ingreso.
+    IEnumerator TerminarRegistro(string aviso)
+    {
+        if (ServicioAutenticacion.Instancia.HaySesion)
+        {
+            yield return ServicioProfesional.Resolver((profesional, error) => { });
+            ServicioAutenticacion.Instancia.CerrarSesion();
+            aviso = "¡Cuenta creada! Iniciá sesión.";
+        }
+        FormularioIngreso.Aviso = aviso;
+        SceneManager.LoadScene(Flujo.EscenaIngreso);
     }
 }

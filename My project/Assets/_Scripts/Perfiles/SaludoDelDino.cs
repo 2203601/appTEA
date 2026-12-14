@@ -25,6 +25,12 @@ public class SaludoDelDino : MonoBehaviour
                 if (conConfeti && confeti != null) confeti.Play();
             }
         }
+        // Al volver de crear una cuenta, el dino da el aviso en lugar de saludar
+        if (esSesion && !string.IsNullOrEmpty(FormularioIngreso.Aviso))
+        {
+            frase = FormularioIngreso.Aviso;
+            FormularioIngreso.Aviso = null;
+        }
         if (!esSesion && TiempoDeJuego.DormidoAca)
         {
             dino.Decir(LimiteDeTiempo.FraseDormido(numero));

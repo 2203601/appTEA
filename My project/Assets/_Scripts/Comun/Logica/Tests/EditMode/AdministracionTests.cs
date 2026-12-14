@@ -134,4 +134,35 @@ public class AdministracionTests
         Assert.AreEqual("MP1", valores[3]);
         Assert.AreEqual("-", valores[0]);
     }
+
+    static Solicitud EnRevision(string estado, string revision, string nota) => new Solicitud
+    {
+        id = "p1", verification_status = estado,
+        identity_verifications = revision == null ? null : new[] { new RevisionDeIdentidad { status = revision, review_note = nota } }
+    };
+
+    [Test]
+    public void EnRevisionMandaPendienteConLaNota()
+    {
+        string cuerpo = ContratoAdministracion.CuerpoEnRevision("p1", "  Revisar nombre en REFEPS ");
+        StringAssert.Contains("\"p_status\":\"pending\"", cuerpo);
+        StringAssert.Contains("\"p_reason\":\"Revisar nombre en REFEPS\"", cuerpo);
+        Assert.AreEqual("Escribí qué falta revisar.", ContratoAdministracion.ValidarMotivo(" ", true));
+        Assert.AreEqual("Escribí el motivo del rechazo.", ContratoAdministracion.ValidarMotivo(""));
+        Assert.IsNull(ContratoAdministracion.ValidarMotivo("algo", true));
+    }
+
+    [Test]
+    public void UnaSolicitudDudosaSeMuestraEnRevisionConSuNota()
+    {
+        Solicitud dudosa = EnRevision("pending", "dudoso", "Matrícula de otra provincia");
+        Assert.AreEqual("En revisión", ContratoAdministracion.EstadoDe(dudosa));
+        Assert.AreEqual("Estado: En revisión (Matrícula de otra provincia)", ContratoAdministracion.TextoEstado(dudosa));
+
+        Assert.AreEqual("Pendiente", ContratoAdministracion.EstadoDe(EnRevision("pending", null, null)));
+        Assert.AreEqual("Pendiente", ContratoAdministracion.EstadoDe(EnRevision("pending", "pending", null)));
+        // ya resuelta: la nota vieja no cuenta
+        Assert.AreEqual("Verificada", ContratoAdministracion.EstadoDe(EnRevision("verified", "dudoso", "x")));
+        StringAssert.Contains("identity_verifications.limit=1", ContratoAdministracion.RutaProfesionales);
+    }
 }

@@ -12,7 +12,8 @@ public static class ContratoAdministracion
     // Todos los profesionales, con su usuario y su especialidad (la tabla del panel)
     public const string RutaProfesionales =
         "/rest/v1/professionals?select=id,dni,license_number,verification_status,users(name,gmail)," +
-        "professional_specialties(specialties(name))&order=id";
+        "professional_specialties(specialties(name)),identity_verifications(status,review_note,created_at)" +
+        "&identity_verifications.order=created_at.desc&identity_verifications.limit=1&order=id";
 
     public const string RutaEstadisticas = "/rest/v1/rpc/admin_stats";
     public const string CuerpoEstadisticas = "{}";
@@ -34,8 +35,33 @@ public static class ContratoAdministracion
         ",\"p_status\":\"rejected\",\"p_identity_result\":null,\"p_registry_result\":null" +
         ",\"p_reason\":" + ContratoSubida.Texto(motivo.Trim()) + "}";
 
-    public static string ValidarMotivo(string motivo) =>
-        string.IsNullOrWhiteSpace(motivo) ? "Escribí el motivo del rechazo." : null;
+    // Resultado dudoso: la cuenta sigue pendiente y queda anotado qué falta revisar
+    public static string CuerpoEnRevision(string profesionalId, string nota) =>
+        "{\"p_professional\":" + ContratoSubida.Texto(profesionalId) +
+        ",\"p_status\":\"pending\",\"p_identity_result\":null,\"p_registry_result\":null" +
+        ",\"p_reason\":" + ContratoSubida.Texto(nota.Trim()) + "}";
+
+    public static string ValidarMotivo(string motivo, bool enRevision = false) =>
+        !string.IsNullOrWhiteSpace(motivo) ? null
+        : enRevision ? "Escribí qué falta revisar." : "Escribí el motivo del rechazo.";
+
+    // La nota de la revisión, si la solicitud quedó en revisión (sigue pendiente)
+    public static string NotaDeRevision(Solicitud s)
+    {
+        if (s == null || s.verification_status != Pendientes || s.identity_verifications == null ||
+            s.identity_verifications.Length == 0) return null;
+        RevisionDeIdentidad r = s.identity_verifications[0];
+        return r != null && r.status == "dudoso" ? (string.IsNullOrWhiteSpace(r.review_note) ? "" : r.review_note.Trim()) : null;
+    }
+
+    public static string EstadoDe(Solicitud s) =>
+        NotaDeRevision(s) != null ? "En revisión" : EstadoCorto(s?.verification_status);
+
+    public static string TextoEstado(Solicitud s)
+    {
+        string nota = NotaDeRevision(s);
+        return "Estado: " + EstadoDe(s) + (string.IsNullOrEmpty(nota) ? "" : " (" + nota + ")");
+    }
 
     public static string Especialidad(Solicitud s)
     {

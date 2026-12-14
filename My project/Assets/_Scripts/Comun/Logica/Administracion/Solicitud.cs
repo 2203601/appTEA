@@ -21,6 +21,14 @@ public class EspecialidadDeSolicitud
     public NombreEspecialidad specialties;
 }
 
+// La última revisión: "dudoso" deja la solicitud en revisión con una nota de qué falta revisar
+[Serializable]
+public class RevisionDeIdentidad
+{
+    public string status;
+    public string review_note;
+}
+
 [Serializable]
 public class Solicitud
 {
@@ -30,6 +38,7 @@ public class Solicitud
     public string verification_status;
     public UsuarioBasico users;
     public EspecialidadDeSolicitud[] professional_specialties;
+    public RevisionDeIdentidad[] identity_verifications;   // a lo sumo una: la más reciente
 }
 
 [Serializable]

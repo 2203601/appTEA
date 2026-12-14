@@ -12,6 +12,9 @@ public class FormularioIngreso : MonoBehaviour
     [SerializeField] private Button botonIngresar;
     [SerializeField] private Text mensaje;
 
+    // Mensaje que deja otra pantalla para que el dino lo diga al volver acá (por ejemplo, tras crear una cuenta)
+    public static string Aviso;
+
     void Start()
     {
         mensaje.text = "";
