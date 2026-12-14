@@ -78,6 +78,7 @@ public class DifficultyModalUI : MonoBehaviour
         Debug.Log(panelRaiz.activeInHierarchy);
 
         panelMenu.SetActive(false);
+        ComoSeJuega.Preparar(panelRaiz, juego.gameId, tituloJuego != null ? tituloJuego.font : null);
     }
 
     private void GenerarBotonesDificultad()
