@@ -17,6 +17,10 @@ Shader "appTEA/Apariencia"
         _Contraste ("Contraste", Float) = 1
         _Brillo ("Brillo", Float) = 1
         _Tinte ("Tinte lila", Float) = 0
+        _Pintar ("Pintar de un color", Float) = 0
+        _PintarColor ("Color", Vector) = (1, 1, 1, 1)
+        _PintarReferencia ("Claridad de referencia", Float) = 0.6
+        _Paisaje ("Pintar solo el marco", Float) = 0
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -64,7 +68,8 @@ Shader "appTEA/Apariencia"
             sampler2D _MainTex;
             float4 _MainTex_ST, _Color, _TextureSampleAdd, _ClipRect;
             float4 _Oscuro, _Medio, _Claro;
-            float _Mezcla, _TonoDino, _SatDino, _LuzDino, _Saturacion, _Contraste, _Brillo, _Tinte;
+            float _Mezcla, _TonoDino, _SatDino, _LuzDino, _Saturacion, _Contraste, _Brillo, _Tinte, _Pintar, _PintarReferencia, _Paisaje;
+            float4 _PintarColor;
             int _UIVertexColorAlwaysGammaSpace;
 
             salida vert(entrada v)
@@ -118,6 +123,22 @@ Shader "appTEA/Apariencia"
                     float3 tono = gris < 0.5 ? lerp(_Oscuro.rgb, _Medio.rgb, gris * 2.0)
                                                : lerp(_Medio.rgb, _Claro.rgb, gris * 2.0 - 1.0);
                     c = lerp(c, tono, _Mezcla);
+                }
+
+                // Cambiar el color conservando las sombras y el borde: la claridad del dibujo modula el color nuevo.
+                // Acá "c" ya está en gamma (ver arriba), así que las cuentas salen como se ven los colores.
+                if (_Pintar > 0)
+                {
+                    float claridad = dot(c, float3(0.299, 0.587, 0.114));
+                    float viveza = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+                    // En un paisaje solo cambia el marco (gris y no muy claro); el cielo y lo demás quedan como están
+                    if (_Paisaje <= 0 || (claridad <= 0.72 && viveza <= 0.02))
+                    {
+                        // Al aclarar se va hacia el blanco: si solo se multiplicara, los azules virarían a turquesa
+                        float veces = claridad / _PintarReferencia;
+                        c = veces <= 1 ? _PintarColor.rgb * veces
+                                       : lerp(_PintarColor.rgb, float3(1, 1, 1), saturate((veces - 1) * 1.5));
+                    }
                 }
 
                 if (_TonoDino >= 0) c = ColorDino(c);
