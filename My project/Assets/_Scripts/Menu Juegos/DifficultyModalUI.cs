@@ -175,6 +175,6 @@ public class DifficultyModalUI : MonoBehaviour
         }
 
         GameSession.SetSelection(juegoSeleccionado.gameId, dificultadSeleccionada, temaSeleccionado);
-        DinoCaminante.Ir(juegoSeleccionado.sceneName);
+        SceneManager.LoadScene(juegoSeleccionado.sceneName);   // directo, sin la caminata del dino
     }
 }

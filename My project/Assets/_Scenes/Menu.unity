@@ -987,6 +987,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 960c3fe294e934e34ad383211433987c, type: 3}
   - {fileID: 21300000, guid: 89bb5a1fe776e4659924d95aafd97748, type: 3}
   - {fileID: 21300000, guid: f9d18685d57de4622af026d857a9ecaf, type: 3}
+  esAmancay: 0
 --- !u!1 &1167927256
 GameObject:
   m_ObjectHideFlags: 0
@@ -1704,6 +1705,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2077def71113c4ccfb2e431f2f019437, type: 2}
   - {fileID: 11400000, guid: 4d97f26b7b8e14aeaa9c3be50df83551, type: 2}
   - {fileID: 11400000, guid: 258ed3bdc84b14523ac5688c350d4fd2, type: 2}
+  - {fileID: 11400000, guid: 1b9ec0fa030904df5ad3deb2cecf63b8, type: 2}
   juegosPorPagina: 2
   botonAnterior: {fileID: 943911069}
   botonSiguiente: {fileID: 1167927260}
@@ -2300,6 +2302,7 @@ MonoBehaviour:
   esMenu: 1
   esSesion: 0
   dino: {fileID: 1125244627}
+  confeti: {fileID: 0}
 --- !u!1 &1939045468
 GameObject:
   m_ObjectHideFlags: 0

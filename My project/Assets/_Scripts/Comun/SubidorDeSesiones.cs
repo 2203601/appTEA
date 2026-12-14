@@ -65,11 +65,15 @@ public class SubidorDeSesiones : MonoBehaviour
     }
 
     // Lo llama cada juego al terminar la partida
-    public void Registrar(SesionDeJuego sesion)
+    public void Registrar(SesionDeJuego sesion) =>
+        Registrar(sesion, cola != null ? PerfilElegido.Obtener(usuarioCola) : System.Guid.Empty);
+
+    // En los juegos de a dos se llama además para el perfil del otro chico
+    public void Registrar(SesionDeJuego sesion, System.Guid perfil)
     {
         if (sesion == null) return;
 
-        System.Guid perfil = cola != null ? PerfilElegido.Obtener(usuarioCola) : System.Guid.Empty;
+        if (cola == null) perfil = System.Guid.Empty;
         if (perfil == System.Guid.Empty)
         {
             Debug.LogWarning("[Sesion] No se guardó: hay que iniciar sesión y elegir un perfil.");

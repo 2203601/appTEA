@@ -9,6 +9,8 @@ public class SeguimientoDePartida : MonoBehaviour
 {
     public RegistroDeSesion Registro { get; private set; }
 
+    public event Action<SesionDeJuego> AlTerminar;
+
     bool enSegundoPlano;
 
     public static SeguimientoDePartida Iniciar(GameObject objeto, Guid juegoId, Difficulty dificultad, bool contarAciertos = true)
@@ -30,6 +32,8 @@ public class SeguimientoDePartida : MonoBehaviour
 
         if (SubidorDeSesiones.Instancia != null) SubidorDeSesiones.Instancia.Registrar(sesion);
         else Debug.Log("[Sesion] No se guardó: el subidor no está disponible.");
+
+        AlTerminar?.Invoke(sesion);
     }
 
     void Update()

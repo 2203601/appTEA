@@ -22,7 +22,8 @@ public static class ExplicacionMetricas
     // Las páginas de "¿Cómo se mide?": primero lo general y después cada juego implementado
     public static readonly Guid[] Juegos =
     {
-        IdsDeJuegos.Memoria, IdsDeJuegos.Encajar, IdsDeJuegos.Completar, IdsDeJuegos.Linea, IdsDeJuegos.Emociones
+        IdsDeJuegos.Memoria, IdsDeJuegos.Encajar, IdsDeJuegos.Completar, IdsDeJuegos.Linea, IdsDeJuegos.Emociones,
+        IdsDeJuegos.Objetos
     };
 
     public static int Paginas => Juegos.Length + 1;
@@ -72,6 +73,14 @@ public static class ExplicacionMetricas
                    "• Pista: al segundo error se destaca la correcta (una por ronda).\n" +
                    "• Al primer intento: rondas resueltas sin ningún error.\n" +
                    "• Acierto (%): rondas al primer intento sobre rondas resueltas.";
+        if (juego == IdsDeJuegos.Objetos)
+            return "Identificar objetos\n" +
+                   "• Acierto: encontró el objeto de su turno.\n" +
+                   "• Error: tocó otro lugar en su turno.\n" +
+                   "• Pista: al segundo error del turno se marca la zona.\n" +
+                   "• Quien espera deja el dedo en su huella mientras la otra persona busca.\n" +
+                   "• Esperó con el dedo apoyado: segundos que sostuvo la huella.\n" +
+                   "• Levantó el dedo antes: veces que lo sacó sin que terminara el turno.";
         return "Todavía no hay una explicación para este juego.";
     }
 }

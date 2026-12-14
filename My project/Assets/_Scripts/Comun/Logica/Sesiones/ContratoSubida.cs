@@ -52,6 +52,8 @@ public static class ContratoSubida
         // La función de la base recibe un único parámetro llamado "payload"
         j.Append("{\"payload\":{\"profile_id\":").Append(Texto(perfilId.ToString()));
 
+        if (s.Jugador > 1) j.Append(",\"player_slot\":").Append(s.Jugador.ToString(CultureInfo.InvariantCulture));
+
         j.Append(",\"session\":{");
         j.Append("\"id\":").Append(Texto(s.Id.ToString()));
         j.Append(",\"game_id\":").Append(Texto(s.JuegoId.ToString()));

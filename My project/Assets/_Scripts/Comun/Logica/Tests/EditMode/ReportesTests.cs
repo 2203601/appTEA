@@ -75,7 +75,7 @@ public class ReportesTests
     {
         Assert.IsNotNull(Reportes.ValidarJuegos(new System.Collections.Generic.HashSet<System.Guid>()));
         Assert.IsNull(Reportes.ValidarJuegos(new System.Collections.Generic.HashSet<System.Guid> { IdsDeJuegos.Memoria }));
-        Assert.AreEqual(5, Reportes.Elegibles.Count);
+        Assert.AreEqual(6, Reportes.Elegibles.Count);
     }
 
     [Test]
@@ -144,14 +144,14 @@ public class ReportesTests
     public void CadaJuegoImplementadoTieneSuExplicacion()
     {
         foreach (var juego in new[] { IdsDeJuegos.Memoria, IdsDeJuegos.Encajar, IdsDeJuegos.Completar,
-                                      IdsDeJuegos.Linea, IdsDeJuegos.Emociones })
+                                      IdsDeJuegos.Linea, IdsDeJuegos.Emociones, IdsDeJuegos.Objetos })
             StringAssert.StartsWith(FormatoPanel.NombreJuego(juego.ToString()), ExplicacionMetricas.De(juego));
     }
 
     [Test]
     public void LasPaginasDeAyudaEmpiezanPorLoGeneral()
     {
-        Assert.AreEqual(6, ExplicacionMetricas.Paginas);
+        Assert.AreEqual(7, ExplicacionMetricas.Paginas);
         Assert.AreEqual(ExplicacionMetricas.General, ExplicacionMetricas.Pagina(0));
         Assert.AreEqual(ExplicacionMetricas.De(IdsDeJuegos.Linea),
             ExplicacionMetricas.Pagina(ExplicacionMetricas.PaginaDe(IdsDeJuegos.Linea)));
