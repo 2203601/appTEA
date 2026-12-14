@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Límite de tiempo diario del niño que juega. Cuenta en la tablet el tiempo activo de las partidas de hoy de cada
-// perfil (sirve sin conexión), muestra cuánto queda en el inicio y en el menú de juegos y, al llegar al límite,
+// perfil (sirve sin conexión) y, con conexión, suma lo jugado en otras tablets. Muestra cuánto queda en el inicio y en el menú de juegos y, al llegar al límite,
 // el dino se duerme y no deja empezar otra partida. La partida en curso nunca se corta.
 public class TiempoDeJuego : MonoBehaviour
 {
@@ -95,6 +95,36 @@ public class TiempoDeJuego : MonoBehaviour
     RectTransform zetas;
 
     void Armar(string escena)
+    {
+        StopAllCoroutines();
+        Mostrar(escena);
+        if ((escena == Flujo.EscenaInicio || escena == "Menu") && LimiteActual > 0)
+            StartCoroutine(SumarOtrasTablets(escena, PerfilActual()));
+    }
+
+    // La base tiene las partidas de todas las tablets. Se toma el mayor entre eso y lo contado acá,
+    // que puede incluir partidas que todavía no se subieron.
+    System.Collections.IEnumerator SumarOtrasTablets(string escena, string perfil)
+    {
+        string ruta = ContratoPanel.RutaJugadoDesde(perfil, DateTime.Today);
+        int total = -1;
+        yield return ServicioPanel.Listar(ruta, (partidas, error) =>
+        {
+            if (error == null) total = LimiteDeTiempo.SumarDuraciones(partidas);
+        });
+        if (total <= JugadoHoy(perfil) || PerfilActual() != perfil || SceneManager.GetActiveScene().name != escena) yield break;
+
+        PlayerPrefs.SetInt(ClaveJugado(perfil), total);
+        PlayerPrefs.Save();
+        foreach (string nombre in new[] { "IndicadorDeTiempo", "Zetas" })
+        {
+            GameObject viejo = GameObject.Find(nombre);
+            if (viejo != null) { viejo.name = "Viejo"; Destroy(viejo); }
+        }
+        Mostrar(escena);
+    }
+
+    void Mostrar(string escena)
     {
         zetas = null;
         if (escena != Flujo.EscenaInicio && escena != "Menu") return;

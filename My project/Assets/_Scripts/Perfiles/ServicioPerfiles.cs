@@ -11,7 +11,40 @@ public static class ServicioPerfiles
     public static IEnumerator Listar(Action<Perfil[], string> alTerminar)
     {
         yield return Pedir("GET", sesion => ContratoPerfiles.RutaListar(sesion.UsuarioId), null,
-            (perfiles, error) => alTerminar(perfiles, error));
+            (perfiles, error) =>
+            {
+                string usuario = ServicioAutenticacion.Instancia.HaySesion ? ServicioAutenticacion.Instancia.Sesion.UsuarioId : "";
+                if (error == null) GuardarCopia(usuario, perfiles);
+                // Sin conexión se usan los perfiles (y su configuración) de la última vez
+                else if (error == ContratoPerfiles.MensajeDeError(0))
+                {
+                    Perfil[] copia = LeerCopia(usuario);
+                    if (copia != null) { perfiles = copia; error = null; }
+                }
+                alTerminar(perfiles, error);
+            });
+    }
+
+    static string ClaveCopia(string usuarioId) => "perfiles_copia_" + usuarioId;
+
+    static void GuardarCopia(string usuarioId, Perfil[] perfiles)
+    {
+        if (string.IsNullOrEmpty(usuarioId)) return;
+        PlayerPrefs.SetString(ClaveCopia(usuarioId), JsonUtility.ToJson(new ListaDePerfiles { items = perfiles }));
+        PlayerPrefs.Save();
+    }
+
+    static Perfil[] LeerCopia(string usuarioId)
+    {
+        string json = PlayerPrefs.GetString(ClaveCopia(usuarioId), "");
+        return json.Length == 0 ? null : JsonUtility.FromJson<ListaDePerfiles>(json).items;
+    }
+
+    // Al cerrar sesión o borrar un perfil no quedan datos viejos en la tablet
+    public static void BorrarCopia(string usuarioId)
+    {
+        PlayerPrefs.DeleteKey(ClaveCopia(usuarioId));
+        PlayerPrefs.Save();
     }
 
     // alTerminar recibe (perfil creado, null) o (null, mensaje de error)
@@ -70,7 +103,11 @@ public static class ServicioPerfiles
     public static IEnumerator Eliminar(string perfilId, Action<string> alTerminar)
     {
         yield return Pedir("DELETE", sesion => ContratoPerfiles.RutaModificar(perfilId), null,
-            (perfiles, error) => alTerminar(error ?? Fallo(perfiles)));
+            (perfiles, error) =>
+            {
+                if (error == null) BorrarCopia(ServicioAutenticacion.Instancia.Sesion.UsuarioId);
+                alTerminar(error ?? Fallo(perfiles));
+            });
     }
 
     // Si la base no dejó tocar el perfil no da error: devuelve una lista vacía
