@@ -102,6 +102,21 @@ public class PartidaObjetosTests
     }
 
     [Test]
+    public void LaColaGuardaLasDosPartidasAunqueCompartanElId()
+    {
+        var p = new PartidaObjetos(2);
+        var ahora = new System.DateTime(2026, 12, 14, 10, 0, 0, System.DateTimeKind.Utc);
+        SesionDeJuego primera = new RegistroDeSesion(IdsDeJuegos.Objetos, "facil", 1, ahora).Finalizar(ahora.AddSeconds(30), true);
+        SesionDeJuego otra = p.SesionDelOtro(primera);
+        var cola = new ColaDeSesiones();
+
+        Assert.IsTrue(cola.Encolar(System.Guid.NewGuid(), primera));
+        Assert.IsTrue(cola.Encolar(System.Guid.NewGuid(), otra));
+        Assert.IsFalse(cola.Encolar(System.Guid.NewGuid(), otra));   // la misma dos veces, no
+        Assert.AreEqual(2, cola.Pendientes);
+    }
+
+    [Test]
     public void CadaDificultadEscondeUnaCantidadPar()
     {
         Assert.AreEqual(8, PartidaObjetos.ObjetosPara(0));
