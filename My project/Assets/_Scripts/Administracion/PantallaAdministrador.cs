@@ -32,9 +32,10 @@ public class PantallaAdministrador : MonoBehaviour
     [SerializeField] private Button botonAbrirRefeps;
     [SerializeField] private Button botonAprobar;
     [SerializeField] private Button botonRechazar;
+    [SerializeField] private Button botonEnRevision;   // resultado dudoso: queda pendiente, con una nota
     [SerializeField] private Button botonVolverTabla;
 
-    enum Accion { Ninguna, Aprobar, Rechazar }
+    enum Accion { Ninguna, Aprobar, Rechazar, EnRevision }
 
     Text[] datosDetalle;            // un renglón por dato (Dato0..Dato4), cada uno con su botón Copiar0..Copiar4
     Button[] filas;                 // las filas de la tabla: cada una tiene los textos Nombre, Matricula, Especialidad y Estado
@@ -84,6 +85,7 @@ public class PantallaAdministrador : MonoBehaviour
         botonAbrirRefeps.onClick.AddListener(() => Application.OpenURL(ContratoAdministracion.UrlRefeps));
         botonAprobar.onClick.AddListener(() => Pedir(Accion.Aprobar));
         botonRechazar.onClick.AddListener(() => Pedir(Accion.Rechazar));
+        if (botonEnRevision != null) botonEnRevision.onClick.AddListener(() => Pedir(Accion.EnRevision));
         botonVolverTabla.onClick.AddListener(() => { Mostrar(panelTabla, ContratoAdministracion.TituloDeLista(filtro)); mensaje.text = ""; DibujarTabla(); });
 
         StartCoroutine(Iniciar());
@@ -185,7 +187,7 @@ public class PantallaAdministrador : MonoBehaviour
             Columna(filas[i], "Matricula").text = s.license_number;
             Columna(filas[i], "Especialidad").text = ContratoAdministracion.Especialidad(s);
             Text estado = Columna(filas[i], "Estado");
-            estado.text = ContratoAdministracion.EstadoCorto(s.verification_status);
+            estado.text = ContratoAdministracion.EstadoDe(s);
             estado.fontStyle = s.verification_status == "pending" ? FontStyle.Bold : FontStyle.Normal;
         }
         paginaTexto.text = ContratoAdministracion.TextoPagina(pagina, solicitudes.Length);
@@ -220,13 +222,19 @@ public class PantallaAdministrador : MonoBehaviour
         string[] valores = actual != null ? ContratoAdministracion.Valores(actual) : new string[datosDetalle.Length];
         for (int i = 0; i < datosDetalle.Length; i++)
             datosDetalle[i].text = actual != null ? ContratoAdministracion.Etiquetas[i] + ": " + valores[i] : "";
-        estadoDetalle.text = actual != null ? "Estado: " + ContratoAdministracion.EstadoCorto(actual.verification_status) : "";
+        estadoDetalle.text = actual != null ? ContratoAdministracion.TextoEstado(actual) : "";
 
         // Aprobar y rechazar solo tienen sentido mientras la solicitud está pendiente
         bool pendiente = actual != null && actual.verification_status == ContratoAdministracion.Pendientes;
         botonAprobar.gameObject.SetActive(pendiente);
         botonRechazar.gameObject.SetActive(pendiente);
         motivo.gameObject.SetActive(pendiente);
+        if (botonEnRevision != null)
+        {
+            botonEnRevision.gameObject.SetActive(pendiente);
+            botonEnRevision.interactable = !trabajando;
+            Texto(botonEnRevision).text = porConfirmar == Accion.EnRevision ? "¿Confirmar?" : "Dejar en revisión";
+        }
 
         botonAprobar.interactable = !trabajando;
         botonRechazar.interactable = !trabajando;
@@ -251,9 +259,9 @@ public class PantallaAdministrador : MonoBehaviour
     {
         if (actual == null || trabajando) return;
 
-        if (accion == Accion.Rechazar)
+        if (accion == Accion.Rechazar || accion == Accion.EnRevision)
         {
-            string problema = ContratoAdministracion.ValidarMotivo(motivo.text);
+            string problema = ContratoAdministracion.ValidarMotivo(motivo.text, accion == Accion.EnRevision);
             if (problema != null) { mensaje.text = problema; return; }
         }
         if (porConfirmar != accion)
@@ -261,7 +269,9 @@ public class PantallaAdministrador : MonoBehaviour
             porConfirmar = accion;
             mensaje.text = accion == Accion.Aprobar
                 ? "¿Revisaste la matrícula en REFEPS? Tocá Aprobar de nuevo para confirmar."
-                : "Tocá Rechazar de nuevo para confirmar.";
+                : accion == Accion.EnRevision
+                    ? "La cuenta sigue pendiente, con tu nota. Tocá de nuevo para confirmar."
+                    : "Tocá Rechazar de nuevo para confirmar.";
             RefrescarDetalle();
             return;
         }
@@ -272,8 +282,8 @@ public class PantallaAdministrador : MonoBehaviour
     {
         trabajando = true;
         RefrescarDetalle();
-        string cuerpo = accion == Accion.Aprobar
-            ? ContratoAdministracion.CuerpoAprobar(actual.id)
+        string cuerpo = accion == Accion.Aprobar ? ContratoAdministracion.CuerpoAprobar(actual.id)
+            : accion == Accion.EnRevision ? ContratoAdministracion.CuerpoEnRevision(actual.id, motivo.text)
             : ContratoAdministracion.CuerpoRechazar(actual.id, motivo.text);
 
         int codigo = 0;
@@ -288,7 +298,8 @@ public class PantallaAdministrador : MonoBehaviour
             yield break;
         }
 
-        string resultado = accion == Accion.Aprobar ? "Profesional aprobado." : "Solicitud rechazada.";
+        string resultado = accion == Accion.Aprobar ? "Profesional aprobado."
+            : accion == Accion.EnRevision ? "Solicitud en revisión." : "Solicitud rechazada.";
         yield return CargarTabla();
         mensaje.text = resultado;
     }

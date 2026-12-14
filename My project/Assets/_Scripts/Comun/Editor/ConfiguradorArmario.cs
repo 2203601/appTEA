@@ -942,6 +942,60 @@ public static class ConfiguradorArmario
     [MenuItem("appTEA/Dino/Probar limite: reiniciar el tiempo de hoy", true)]
     static bool SoloEnPlay() => Application.isPlaying;
 
+    // Administrador: botón "Dejar en revisión" (resultado dudoso) debajo de Aprobar / Rechazar.
+    // Copia Rechazar; Volver baja un renglón para hacerle lugar. Nada más se mueve.
+    [MenuItem("appTEA/Dino/Agregar boton en revision en administrador")]
+    public static void AgregarBotonEnRevision()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var escena = EditorSceneManager.OpenScene("Assets/_Scenes/Administrador.unity");
+        var pantalla = Object.FindFirstObjectByType<PantallaAdministrador>(FindObjectsInactive.Include);
+        if (pantalla == null) { Debug.LogError("[Revision] No encontré PantallaAdministrador."); return; }
+        var datos = new SerializedObject(pantalla);
+        var rechazar = datos.FindProperty("botonRechazar").objectReferenceValue as Button;
+        var aprobar = datos.FindProperty("botonAprobar").objectReferenceValue as Button;
+        var volver = datos.FindProperty("botonVolverTabla").objectReferenceValue as Button;
+        var motivo = datos.FindProperty("motivo").objectReferenceValue as InputField;
+        if (rechazar == null || aprobar == null || volver == null) { Debug.LogError("[Revision] Faltan los botones del detalle."); return; }
+        var padre = rechazar.transform.parent;
+
+        Transform viejo = padre.Find("BotonEnRevision");
+        if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+        GameObject copia = Object.Instantiate(rechazar.gameObject, padre);
+        copia.name = "BotonEnRevision";
+        var rect = (RectTransform)copia.transform;
+        var rectAprobar = (RectTransform)aprobar.transform;
+        var rectRechazar = (RectTransform)rechazar.transform;
+        float centro = (rectAprobar.anchoredPosition.x + rectRechazar.anchoredPosition.x) / 2;
+        float ancho = rectRechazar.anchoredPosition.x - rectAprobar.anchoredPosition.x + rectRechazar.sizeDelta.x;
+        rect.anchoredPosition = new Vector2(centro, rectRechazar.anchoredPosition.y - 38);
+        rect.sizeDelta = new Vector2(ancho, 28);
+        var boton = copia.GetComponent<Button>();
+        boton.onClick = new Button.ButtonClickedEvent();
+        Text letras = copia.GetComponentInChildren<Text>(true);
+        letras.text = "Dejar en revisión";
+        letras.rectTransform.anchorMin = Vector2.zero;
+        letras.rectTransform.anchorMax = Vector2.one;
+        letras.rectTransform.offsetMin = new Vector2(6, 2);
+        letras.rectTransform.offsetMax = new Vector2(-6, -2);
+        letras.horizontalOverflow = HorizontalWrapMode.Overflow;
+        letras.resizeTextForBestFit = true;
+        letras.resizeTextMinSize = 10;
+        letras.resizeTextMaxSize = 16;
+
+        // Volver, debajo del botón nuevo (solo si todavía no se movió)
+        var rectVolver = (RectTransform)volver.transform;
+        float debajo = rect.anchoredPosition.y - 38;
+        if (rectVolver.anchoredPosition.y > debajo) rectVolver.anchoredPosition = new Vector2(rectVolver.anchoredPosition.x, debajo);
+
+        if (motivo != null && motivo.placeholder is Text guia) guia.text = "Motivo (rechazo o revisión)";
+
+        ConfiguradorCompletar.Asignar(pantalla, "botonEnRevision", boton);
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Debug.Log("[Revision] Listo: botón Dejar en revisión agregado.");
+    }
+
     // La observación del reporte pasa a una pestaña aparte: en el reporte queda un botón y la pestaña tiene
     // un campo grande. Mueve solo el campo de la observación y la nota; el resto del reporte no se toca.
     [MenuItem("appTEA/Dino/Observacion en pestana aparte")]
