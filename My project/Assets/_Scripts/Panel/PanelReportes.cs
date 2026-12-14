@@ -24,6 +24,8 @@ public class PanelReportes : MonoBehaviour
     [SerializeField] private GameObject panelNuevo;
     [SerializeField] private SelectorFecha desde;
     [SerializeField] private SelectorFecha hasta;
+    public SelectorFecha SelectorDesde => desde;     // la vista de evolución los copia
+    public SelectorFecha SelectorHasta => hasta;
     [SerializeField] private Button botonGenerar;
     [SerializeField] private Button botonCancelar;
     [SerializeField] private Button botonComoFunciona;

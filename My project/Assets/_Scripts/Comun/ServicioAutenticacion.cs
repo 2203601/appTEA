@@ -145,6 +145,7 @@ public class ServicioAutenticacion : MonoBehaviour
     {
         if (Sesion == null) return;
         string token = Sesion.TokenAcceso;
+        ServicioPerfiles.BorrarCopia(Sesion.UsuarioId);
         Olvidar();
         // Aviso al servidor; si no hay red, la sesión igual queda cerrada en el dispositivo
         if (FaltaConfiguracion() == null) StartCoroutine(Enviar(ContratoAuth.RutaSalida, "{}", token, null));

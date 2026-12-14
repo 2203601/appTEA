@@ -24,6 +24,15 @@ public static class LimiteDeTiempo
     public static int? Restante(int limiteMinutos, int jugadoSeg) =>
         limiteMinutos <= 0 ? (int?)null : Math.Max(0, limiteMinutos * 60 - Math.Max(0, jugadoSeg));
 
+    // Total jugado según las partidas que devuelve la base
+    public static int SumarDuraciones(Participacion[] partidas)
+    {
+        int total = 0;
+        foreach (Participacion p in partidas ?? new Participacion[0])
+            if (p?.game_sessions != null) total += Math.Max(0, p.game_sessions.duration_sec);
+        return total;
+    }
+
     public static bool Agotado(int limiteMinutos, int jugadoSeg) => Restante(limiteMinutos, jugadoSeg) == 0;
 
     // Qué parte del tiempo de hoy queda (1 = todo, 0 = nada); 1 si no hay límite

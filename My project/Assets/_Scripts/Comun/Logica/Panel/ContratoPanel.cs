@@ -10,15 +10,26 @@ public static class ContratoPanel
 
     // Partidas completadas de un juego, para ver la evolución.
     // dificultad y desde son opcionales (null = todas / sin límite de fecha).
-    public static string RutaEvolucion(string perfilId, Guid juegoId, string dificultad, DateTime? desde, int cantidad)
+    public static string RutaEvolucion(string perfilId, Guid juegoId, string dificultad, DateTime? desde, int cantidad,
+        DateTime? antesDe = null)
     {
         string ruta = Base(perfilId) + "&game_sessions.game_id=eq." + juegoId + "&game_sessions.completed=is.true";
         if (dificultad != null) ruta += "&game_sessions.difficulty=eq." + Uri.EscapeDataString(dificultad);
         if (desde.HasValue)
             ruta += "&game_sessions.started_at=gte." +
                     desde.Value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        if (antesDe.HasValue)
+            ruta += "&game_sessions.started_at=lt." +
+                    antesDe.Value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
         return ruta + "&limit=" + cantidad;
     }
+
+    // Cuánto jugó hoy un niño en todas las tablets: la duración de sus partidas desde "desde" (la medianoche de acá)
+    public static string RutaJugadoDesde(string perfilId, DateTime desde) =>
+        "/rest/v1/game_session_participants?select=game_sessions!inner(duration_sec)" +
+        "&profile_id=eq." + Uri.EscapeDataString(perfilId) +
+        "&game_sessions.started_at=gte." +
+        desde.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     internal static string Base(string perfilId) =>
         "/rest/v1/game_session_participants" +
