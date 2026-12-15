@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TMPro;
 using UnityEngine.UI;
 
 // Reproduce los sonidos suaves de la app (Resources/Sonidos) con el volumen que el adulto eligió para el perfil.
@@ -43,6 +44,18 @@ public class ServicioDeSonido : MonoBehaviour
             if (enJuego && !EsDeNavegacion(boton)) continue;
             if (!conSonido.Add(boton.GetInstanceID())) continue;
             boton.onClick.AddListener(() => ReproducirConTono("toque", Random.Range(0.96f, 1.06f)));
+        }
+        if (enJuego) return;
+        // Un "tic" muy suave en cada letra que se escribe (correo, nombre, código...)
+        foreach (InputField campo in FindObjectsByType<InputField>(FindObjectsInactive.Include))
+        {
+            if (!conSonido.Add(campo.GetInstanceID())) continue;
+            campo.onValueChanged.AddListener(texto => { if (campo.isFocused) ReproducirConTono("tecla", Random.Range(0.94f, 1.08f)); });
+        }
+        foreach (TMP_InputField campo in FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include))
+        {
+            if (!conSonido.Add(campo.GetInstanceID())) continue;
+            campo.onValueChanged.AddListener(texto => { if (campo.isFocused) ReproducirConTono("tecla", Random.Range(0.94f, 1.08f)); });
         }
     }
 

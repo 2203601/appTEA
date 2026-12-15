@@ -39,6 +39,8 @@ public class PanelFinJuego : MonoBehaviour
         Transform mensaje = panel.transform.Find("Caja/Mensaje");
         if (mensaje != null && mensaje.TryGetComponent(out Text texto)) texto.text = FrasesDelDino.Terminar(Random.Range(0, 1000));
         AvisarEstrella();
+        Transform caja = panel.transform.Find("Caja");
+        if (caja != null && mensaje != null && mensaje.TryGetComponent(out Text rotulo)) ComoSeJuega.BotonDeFin(caja, rotulo.font);
     }
 
     // Un destello suave cuando aparece la estrella, después de la melodía de cierre
