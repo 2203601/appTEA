@@ -275,9 +275,6 @@ public class GameManagerEmocion : MonoBehaviour
  
     public void ResponderSituacion(EmojiArrastrable emojiSoltado)
     {
-        Debug.Log("Entró a Responder");
-        Debug.Log("Emoji: " + emojiSoltado.EmocionNombre);
-        Debug.Log("Correcta: " + situacionActual.emocionCorrecta);
         if (esperandoSiguienteRonda)
         {
             emojiSoltado.VolverAPosicionOriginal();

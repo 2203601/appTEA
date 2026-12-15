@@ -35,7 +35,6 @@ public class EmojiArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, 
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        Debug.Log("Begin Drag");
 
         posicionOriginalParent = transform.parent;
         posicionOriginalLocal = transform.localPosition;

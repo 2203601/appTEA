@@ -37,12 +37,22 @@ public class ServicioDeSonido : MonoBehaviour
     {
         if (Time.unscaledTime < proximaRevision) return;
         proximaRevision = Time.unscaledTime + 0.25f;   // alcanza también a los botones que se crean después
-        if (SceneManager.GetActiveScene().name.StartsWith("Juego")) return;
+        bool enJuego = SceneManager.GetActiveScene().name.StartsWith("Juego");
         foreach (Button boton in FindObjectsByType<Button>(FindObjectsInactive.Include))
         {
+            if (enJuego && !EsDeNavegacion(boton)) continue;
             if (!conSonido.Add(boton.GetInstanceID())) continue;
             boton.onClick.AddListener(() => ReproducirConTono("toque", Random.Range(0.96f, 1.06f)));
         }
+    }
+
+    // Dentro de un juego solo suenan la pausa, el volver y los botones del cartel final
+    static bool EsDeNavegacion(Button boton)
+    {
+        if (boton.name == "BotonMenu" || boton.name == "BotonSeguir" || boton.name == "BotonSalir") return true;
+        for (Transform t = boton.transform.parent; t != null; t = t.parent)
+            if (t.name == "PanelFin" || t.name == "Pausa") return true;
+        return false;
     }
 
     static string Clave(string perfilId) => "sonido_" + perfilId;

@@ -30,8 +30,23 @@ public static class ComoSeJuega
         return new Color(c.R / 255f, c.G / 255f, c.B / 255f);
     }
 
-    // Deja el botón "?" en la ventana del juego y, si es la primera vez, muestra la tarjeta
-    public static void Preparar(GameObject ventana, string idDelJuego, Font fuente)
+    static GameObject ventanaDelJuego;
+    static string juegoActual;
+    static Font fuenteActual;
+    static Func<bool> esDificil;
+
+    // Qué tarjeta toca: Identificar emociones en Difícil se juega arrastrando, y tiene la suya
+    static string Variante() => juegoActual == "emociones" && esDificil != null && esDificil() ? "emociones_dificil" : juegoActual;
+
+    static Texture2D Dibujo(string variante)
+    {
+        Texture2D t = Resources.Load<Texture2D>("ComoSeJuega/" + variante + "_" + Fondo());
+        return t != null ? t : Resources.Load<Texture2D>("ComoSeJuega/" + variante + "_" + Apariencia.Original);
+    }
+
+    // Deja el botón "?" en la ventana del juego y, si es la primera vez, muestra la tarjeta.
+    // "dificil" dice si la dificultad elegida es la difícil (cambia la tarjeta de Emociones).
+    public static void Preparar(GameObject ventana, string idDelJuego, Font fuente, Func<bool> dificil = null)
     {
         foreach (string nombre in new[] { "AyudaDelJuego", "TarjetaDelJuego" })
         {
@@ -39,25 +54,36 @@ public static class ComoSeJuega
             if (viejo != null) { viejo.name = "Viejo"; UnityEngine.Object.Destroy(viejo.gameObject); }
         }
 
-        string juego = (idDelJuego ?? "").ToLowerInvariant();
-        Texture2D dibujo = Resources.Load<Texture2D>("ComoSeJuega/" + juego + "_" + Fondo());
-        if (dibujo == null) dibujo = Resources.Load<Texture2D>("ComoSeJuega/" + juego + "_" + Apariencia.Original);
-        if (dibujo == null) return;
+        ventanaDelJuego = ventana;
+        juegoActual = (idDelJuego ?? "").ToLowerInvariant();
+        fuenteActual = fuente;
+        esDificil = dificil;
+        if (Dibujo(juegoActual) == null) return;
 
         Button ayuda = Boton(ventana.transform, "AyudaDelJuego", "?", fuente, new Vector2(70, 70), 44, Tono("BotonVolver"));
         var rect = (RectTransform)ayuda.transform;
         rect.anchorMin = rect.anchorMax = new Vector2(1, 1);
         rect.anchoredPosition = new Vector2(-125, -135);     // arriba a la derecha, dentro del recuadro
-        ayuda.onClick.AddListener(() => Mostrar(ventana, dibujo, fuente));
+        ayuda.onClick.AddListener(() => Mostrar(ventanaDelJuego, Dibujo(Variante()), fuenteActual));
 
-        if (PlayerPrefs.GetInt(Clave(juego), 0) == 1) return;
-        PlayerPrefs.SetInt(Clave(juego), 1);
+        MostrarSiEsNueva();
+    }
+
+    // La primera vez que un perfil ve cada tarjeta, aparece sola; también al pasar a Difícil en Emociones
+    public static void MostrarSiEsNueva()
+    {
+        if (ventanaDelJuego == null || !ventanaDelJuego.activeInHierarchy) return;
+        string variante = Variante();
+        Texture2D dibujo = Dibujo(variante);
+        if (dibujo == null || PlayerPrefs.GetInt(Clave(variante), 0) == 1) return;
+        PlayerPrefs.SetInt(Clave(variante), 1);
         PlayerPrefs.Save();
-        Mostrar(ventana, dibujo, fuente);
+        Mostrar(ventanaDelJuego, dibujo, fuenteActual);
     }
 
     static void Mostrar(GameObject ventana, Texture2D dibujo, Font fuente)
     {
+        if (ventana.transform.Find("TarjetaDelJuego") != null) return;
         var fondo = new GameObject("TarjetaDelJuego", typeof(RectTransform), typeof(Image));
         fondo.layer = ventana.layer;
         var rect = (RectTransform)fondo.transform;

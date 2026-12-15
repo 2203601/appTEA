@@ -62,6 +62,7 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
         if (DinoCaminante.Caminando) return;
         if (!esAmancay && TiempoDeJuego.DormidoAca)
         {
+            ServicioDeSonido.Reproducir("dormido");
             Decir(LimiteDeTiempo.FraseDormido(toques++));
             return;
         }

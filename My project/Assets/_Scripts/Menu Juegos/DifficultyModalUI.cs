@@ -50,7 +50,6 @@ public class DifficultyModalUI : MonoBehaviour
 
     public void Abrir(GameData juego)
     {
-        Debug.Log("Abrir modal");
 
         juegoSeleccionado = juego;
 
@@ -74,11 +73,10 @@ public class DifficultyModalUI : MonoBehaviour
         panelRaiz.SetActive(true);
         Decir(FrasesDelDino.DeJuego(juego.gameId));
         if (botonVolver != null) botonVolver.SetActive(false);
-        Debug.Log(panelRaiz.activeSelf);
-        Debug.Log(panelRaiz.activeInHierarchy);
 
         panelMenu.SetActive(false);
-        ComoSeJuega.Preparar(panelRaiz, juego.gameId, tituloJuego != null ? tituloJuego.font : null);
+        ComoSeJuega.Preparar(panelRaiz, juego.gameId, tituloJuego != null ? tituloJuego.font : null,
+            () => dificultadSeleccionada == Difficulty.Dificil);
     }
 
     private void GenerarBotonesDificultad()
@@ -103,6 +101,7 @@ public class DifficultyModalUI : MonoBehaviour
     {
         dificultadSeleccionada = dificultad;
         ActualizarSeleccionDificultad();
+        ComoSeJuega.MostrarSiEsNueva();   // en Emociones, Difícil tiene su propia tarjeta
     }
 
     private void ActualizarSeleccionDificultad()
