@@ -22,6 +22,7 @@ public class DinoCaminante : MonoBehaviour
     Animator animacion;
     RectTransform rect;
     bool caminando;
+    int ultimoCuadro = -1;
 
     // Cambia de escena; si hay un dino en la pantalla, primero lo hace caminar
     public static void Ir(string escena)
@@ -69,6 +70,7 @@ public class DinoCaminante : MonoBehaviour
     IEnumerator Caminar(string escena, float haciaDonde)
     {
         caminando = true;
+        ultimoCuadro = -1;
         lado = haciaDonde;
         desde = Time.unscaledTime;
         Vector2 inicio = rect.anchoredPosition;
@@ -90,6 +92,11 @@ public class DinoCaminante : MonoBehaviour
         if (animacion != null && animacion.enabled) animacion.enabled = false;
         int cuadro = (int)((Time.unscaledTime - desde) / SegundosPorCuadro) % Cuadros;
         imagen.sprite = pasos[cuadro];
+        if (cuadro != ultimoCuadro)
+        {
+            ultimoCuadro = cuadro;
+            ServicioDeSonido.ReproducirConTono("paso", cuadro % 2 == 0 ? 1f : 0.88f);   // un pasito por cuadro, izquierdo y derecho
+        }
     }
 
     static Sprite[] Pasos()

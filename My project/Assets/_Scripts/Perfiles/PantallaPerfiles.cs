@@ -50,7 +50,8 @@ public class PantallaPerfiles : MonoBehaviour
     Perfil personalizado;   // perfil al que se le están eligiendo los colores
     bool porEliminar;
     string textoEliminar;
-    readonly int[] colores = new int[3];   // fondo, intensidad y límite de tiempo (índice) que se están eligiendo
+    readonly int[] colores = new int[4];   // fondo, intensidad, límite de tiempo y sonido (índice) que se están eligiendo
+    bool ConSonido => ConLimite && opciones.Length > 3 && flechasAtras.Length > 3 && flechasAdelante.Length > 3;
     bool ConLimite => opciones != null && opciones.Length > 2 && flechasAtras.Length > 2 && flechasAdelante.Length > 2;
 
     bool Editando => entrada == Adulto.EntradaAPerfiles.Editar;
@@ -334,6 +335,7 @@ public class PantallaPerfiles : MonoBehaviour
         colores[0] = Apariencia.IndiceFondo(fondo);
         colores[1] = Apariencia.IndiceIntensidad(intensidad);
         colores[2] = LimiteDeTiempo.Indice(TiempoDeJuego.LimiteDe(personalizado.id));
+        colores[3] = ServicioDeSonido.NivelDe(personalizado.id);
         titulo.text = (ConLimite ? "Ajustes de " : "Colores de ") + personalizado.name;
         mensaje.text = "";
         botonGuardarColores.interactable = true;
@@ -345,10 +347,16 @@ public class PantallaPerfiles : MonoBehaviour
 
     void CambiarColor(int cual, int paso)
     {
-        int cantidad = cual == 0 ? Apariencia.Fondos.Length : cual == 1 ? Apariencia.Intensidades.Length : LimiteDeTiempo.Opciones.Length;
+        int cantidad = cual == 0 ? Apariencia.Fondos.Length : cual == 1 ? Apariencia.Intensidades.Length : cual == 2 ? LimiteDeTiempo.Opciones.Length : NivelDeSonido.Cantidad;
         colores[cual] = Apariencia.Mover(colores[cual], paso, cantidad);
         mensaje.text = "";
         MostrarOpciones();
+        if (cual == 3)
+        {
+            ServicioDeSonido.Reproducir("acierto", colores[3]);   // se escucha cómo suena con ese volumen
+            Decir(colores[3] == 0 ? "Sin sonido: jugamos en silencio." : "Así suena. ¿Está bien?");
+            return;
+        }
         if (cual == 2)
         {
             int minutos = LimiteDeTiempo.Opciones[colores[2]];
@@ -368,6 +376,7 @@ public class PantallaPerfiles : MonoBehaviour
         opciones[0].text = "Fondo: " + Apariencia.Fondos[colores[0]].Nombre;
         opciones[1].text = "Intensidad: " + Apariencia.Intensidades[colores[1]].Nombre;
         if (ConLimite) opciones[2].text = "Por día: " + LimiteDeTiempo.Nombre(LimiteDeTiempo.Opciones[colores[2]]);
+        if (ConSonido) opciones[3].text = "Sonido: " + NivelDeSonido.Nombres[colores[3]];
         AplicadorDeApariencia.Previsualizar(colores[0], colores[1]);
     }
 
@@ -379,6 +388,7 @@ public class PantallaPerfiles : MonoBehaviour
         botonGuardarColores.interactable = botonCancelarColores.interactable = false;
         mensaje.text = "Guardando...";
 
+        int sonido = ConSonido ? colores[3] : ServicioDeSonido.NivelDe(perfil.id);
         StartCoroutine(ServicioPerfiles.GuardarColores(perfil.id, fondo, intensidad, error =>
         {
             botonGuardarColores.interactable = botonCancelarColores.interactable = true;
@@ -388,6 +398,7 @@ public class PantallaPerfiles : MonoBehaviour
                 return;
             }
             AparienciaElegida.Guardar(perfil.id, fondo, intensidad);
+            ServicioDeSonido.GuardarNivel(perfil.id, sonido);
             if (!ConLimite)
             {
                 Adulto.Aviso = "Colores guardados.";
@@ -409,7 +420,7 @@ public class PantallaPerfiles : MonoBehaviour
                 Adulto.Aviso = "Ajustes guardados.";
                 VolverAAjustes();
             }));
-        }));
+        }, sonido));
     }
 
     // Primer toque: avisa qué se borra. Segundo toque: elimina.

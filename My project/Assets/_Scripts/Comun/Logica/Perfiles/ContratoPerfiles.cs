@@ -19,7 +19,7 @@ public static class ContratoPerfiles
 
     // Se filtra por el adulto: un profesional vinculado también puede leer perfiles ajenos
     public static string RutaListar(string usuarioId) =>
-        "/rest/v1/profiles?select=id,name,last_name,birth_date,dni,pet_name,pet_appearance,daily_time_limit,accessibility_config(color_palette,intensity)&user_id=eq." + Uri.EscapeDataString(usuarioId) +
+        "/rest/v1/profiles?select=id,name,last_name,birth_date,dni,pet_name,pet_appearance,daily_time_limit,accessibility_config(color_palette,intensity,sound_enabled,volume)&user_id=eq." + Uri.EscapeDataString(usuarioId) +
         "&order=created_at.asc";
 
     // Devuelve null si los datos se pueden guardar, o el mensaje para mostrar.
@@ -80,6 +80,12 @@ public static class ContratoPerfiles
         "{\"profile_id\":" + ContratoSubida.Texto(perfilId) +
         ",\"color_palette\":" + ContratoSubida.Texto(fondo) +
         ",\"intensity\":" + ContratoSubida.Texto(intensidad) + "}";
+
+    // Lo mismo, con el sonido elegido (nivel de NivelDeSonido)
+    public static string CuerpoColores(string perfilId, string fondo, string intensidad, int sonido) =>
+        CuerpoColores(perfilId, fondo, intensidad).TrimEnd('}') +
+        ",\"sound_enabled\":" + (NivelDeSonido.Activo(sonido) ? "true" : "false") +
+        ",\"volume\":" + NivelDeSonido.VolumenParaGuardar(sonido) + "}";
 
     // Nombre y apellido (los perfiles creados antes del apellido muestran solo el nombre)
     public static string NombreCompleto(string nombre, string apellido)

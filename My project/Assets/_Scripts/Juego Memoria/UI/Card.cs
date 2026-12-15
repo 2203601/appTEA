@@ -72,6 +72,7 @@ public class Card : MonoBehaviour
         cardAnimator.enabled = true;
         cardButton.enabled = false;
         FLIPPED_CARD++;
+        ServicioDeSonido.Reproducir("carta");
         OnSelect(this);
     }
 

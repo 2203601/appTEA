@@ -41,4 +41,18 @@ public class AparienciaTests
         StringAssert.Contains("\"color_palette\":\"rosa\"", cuerpo);
         StringAssert.Contains("\"intensity\":\"suave\"", cuerpo);
     }
+
+    [Test]
+    public void ElSonidoSeGuardaConSuVolumen()
+    {
+        StringAssert.Contains("\"sound_enabled\":false", ContratoPerfiles.CuerpoColores("abc", "rosa", "suave", 0));
+        string bajo = ContratoPerfiles.CuerpoColores("abc", "rosa", "suave", 1);
+        StringAssert.Contains("\"sound_enabled\":true", bajo);
+        StringAssert.Contains("\"volume\":30", bajo);
+        Assert.AreEqual(1, NivelDeSonido.Desde(true, 30));
+        Assert.AreEqual(2, NivelDeSonido.Desde(true, 60));
+        Assert.AreEqual(NivelDeSonido.PorDefecto, NivelDeSonido.Desde(true, 0));   // sin elegir
+        Assert.AreEqual(0, NivelDeSonido.Desde(false, 60));
+        Assert.AreEqual(0f, NivelDeSonido.Volumen(0));
+    }
 }

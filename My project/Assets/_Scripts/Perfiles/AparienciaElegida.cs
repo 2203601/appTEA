@@ -24,6 +24,7 @@ public static class AparienciaElegida
     public static void Recordar(Perfil perfil)
     {
         ConfigColores c = perfil.accessibility_config;
+        ServicioDeSonido.Recordar(perfil);
         Guardar(perfil.id,
             Apariencia.Fondos[Apariencia.IndiceFondo(c?.color_palette)].Id,
             Apariencia.Intensidades[Apariencia.IndiceIntensidad(c?.intensity)].Id);

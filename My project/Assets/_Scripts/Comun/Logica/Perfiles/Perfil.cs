@@ -21,6 +21,8 @@ public class ConfigColores
 {
     public string color_palette;
     public string intensity;
+    public bool sound_enabled = true;
+    public int volume;                       // 0-100; 0 (null en la base) = sin elegir
 }
 
 [Serializable]

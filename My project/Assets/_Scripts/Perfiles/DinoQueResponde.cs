@@ -65,6 +65,7 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
             Decir(LimiteDeTiempo.FraseDormido(toques++));
             return;
         }
+        ServicioDeSonido.ReproducirConTono("dino", Random.Range(0.92f, 1.12f));   // dormido no hace ruidito
         Decir(esAmancay ? FrasesDeAmancay.Consejo(toques++) : FrasesDelDino.Tocar(VestidorDelDino.Nombre, toques++), true);
     }
 

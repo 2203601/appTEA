@@ -247,7 +247,7 @@ public class GameManagerEmocion : MonoBehaviour
             opcionElegida.MarcarComoCorrecta();
             if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
 
-            if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+            if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
             RegistrarRondaResuelta();
             TerminarRonda();
             return;
@@ -292,7 +292,7 @@ public class GameManagerEmocion : MonoBehaviour
             PistaBrillo.Desactivar(emojiSoltado.gameObject);
             if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
             emojiSoltado.transform.SetParent(situacionImage.transform, true);
-            if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+            if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
 
             RegistrarRondaResuelta();
             TerminarRonda();

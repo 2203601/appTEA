@@ -256,7 +256,7 @@ public class GameManagerCompletar : MonoBehaviour
         if (boton.Caracter == ronda.CaracterEsperado)
         {
             if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
-            if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+            if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
             RegistrarItemCompletado();
             CompletarHueco();
             return;
@@ -326,7 +326,7 @@ public class GameManagerCompletar : MonoBehaviour
         if (imagenPista != null) imagenPista.gameObject.SetActive(false);
         if (rondaText != null) rondaText.text = "";
         if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesFin);
-        if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+        if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
         if (panelFin != null) panelFin.Celebrar();
     }
 

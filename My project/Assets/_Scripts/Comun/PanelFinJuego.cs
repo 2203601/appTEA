@@ -35,6 +35,7 @@ public class PanelFinJuego : MonoBehaviour
     public void Mostrar()
     {
         panel.SetActive(true);
+        ServicioDeSonido.Reproducir("fin", true);
         Transform mensaje = panel.transform.Find("Caja/Mensaje");
         if (mensaje != null && mensaje.TryGetComponent(out Text texto)) texto.text = FrasesDelDino.Terminar(Random.Range(0, 1000));
         AvisarEstrella();

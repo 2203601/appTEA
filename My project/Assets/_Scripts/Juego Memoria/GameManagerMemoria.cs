@@ -156,7 +156,7 @@ public class MemoriaGameManager : MonoBehaviour
 
         // Dispara la animación de sonreír. El Animator Controller se encarga
         // de volver solo a Idle cuando el clip termina (transición con Exit Time).
-        if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+        if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
 
         if (tablero.Terminado)
         {
