@@ -10,7 +10,6 @@ public class ZonaSoltarEmocion : MonoBehaviour, IDropHandler
 
     public void OnDrop(PointerEventData eventData)
     {
-        Debug.Log("DROP");
 
         if (eventData.pointerDrag == null) return;
 

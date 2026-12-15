@@ -185,6 +185,7 @@ public class PantallaArmario : MonoBehaviour
         var nuevosComprados = new List<string>(comprados) { porComprar.Id };
         var nuevosPuestos = puestos.Contains(porComprar.Id) ? puestos : Armario.Cambiar(puestos, porComprar.Id);
         porComprar = null;
+        ServicioDeSonido.Reproducir("estrella");
         Guardar(nuevosComprados, nuevosPuestos, color, "¡Gracias! ¡Me queda hermoso!", true);
     }
 

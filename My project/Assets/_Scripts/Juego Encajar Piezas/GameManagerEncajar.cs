@@ -261,9 +261,6 @@ public class GameManagerEncajar : MonoBehaviour
 
     public void ResponderPiezas(PiezaArrastrable piezaSoltada)
     {
-        Debug.Log("Entró a Responder");
-        Debug.Log("Pieza: " + piezaSoltada.PiezaNombre);
-        Debug.Log("Correcta: " + piezaActual.piezaNombre);
         if (esperandoSiguienteRonda)
         {
             piezaSoltada.VolverAPosicionOriginal();

@@ -41,6 +41,13 @@ public class PanelFinJuego : MonoBehaviour
         AvisarEstrella();
     }
 
+    // Un destello suave cuando aparece la estrella, después de la melodía de cierre
+    System.Collections.IEnumerator SonarEstrella()
+    {
+        yield return new WaitForSecondsRealtime(1.3f);
+        ServicioDeSonido.Reproducir("estrella");
+    }
+
     // Cada juego terminado suma una estrella para el armario del dino (solo si juega un perfil de la familia)
     void AvisarEstrella()
     {
@@ -57,6 +64,7 @@ public class PanelFinJuego : MonoBehaviour
         estrella.sprite = Sprite.Create(textura, new Rect(0, 0, textura.width, textura.height), new Vector2(0.5f, 0.5f));
         estrella.preserveAspect = true;
         estrella.rectTransform.anchoredPosition = new Vector2(-190, -36);
+        StartCoroutine(SonarEstrella());
         estrella.rectTransform.sizeDelta = new Vector2(52, 52);
 
         Text texto = Instantiate(modelo, caja);
