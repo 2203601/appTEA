@@ -57,6 +57,11 @@ public class GameManagerObjetos : MonoBehaviour
     Sprite redondeado;
     bool estabaEnPausa;
 
+    // Paso de turno: la huella de quien sigue late dos veces, despacio, y dice "¡te toca!"
+    const float SegundosDelAviso = 1.8f;
+    float tiempoDelAviso;
+    Image aura;                              // resplandor detrás de la huella que late
+
     void Start()
     {
         raiz = Rect("Objetos", canvas, Vector2.zero, Vector2.zero);
@@ -159,6 +164,10 @@ public class GameManagerObjetos : MonoBehaviour
         cartel = Rect("Turno", raiz, new Vector2(0, 318), new Vector2(780, 80)).gameObject.AddComponent<Image>();
         Redondear(cartel);
         textoCartel = Texto(cartel.rectTransform, "", new Vector2(-40, 0), new Vector2(660, 74), 38);
+        aura = Rect("Aura", raiz, Vector2.zero, new Vector2(300, 270)).gameObject.AddComponent<Image>();
+        aura.sprite = CirculoSuave();
+        aura.raycastTarget = false;
+        aura.gameObject.SetActive(false);
         dibujoBuscado = Rect("Dibujo", cartel.rectTransform, new Vector2(340, 0), new Vector2(70, 70)).gameObject.AddComponent<Image>();
         dibujoBuscado.preserveAspect = true;
         dibujoBuscado.raycastTarget = false;
@@ -279,6 +288,34 @@ public class GameManagerObjetos : MonoBehaviour
         zona.gameObject.SetActive(false);
         estabaEnPausa = partida.EnPausa;
         ActualizarCartel();
+        if (partida.EnPausa) EmpezarViaje();
+    }
+
+    void EmpezarViaje() => tiempoDelAviso = 0;
+
+    // Dos latidos suaves y bien visibles en la huella de quien sigue: se agranda, se pinta de su color
+    // y un resplandor aparece detrás; el cartel de arriba también se agranda un poco
+    void Latir()
+    {
+        float latido = Mathf.Abs(Mathf.Sin(Mathf.Clamp01(tiempoDelAviso / SegundosDelAviso) * 2f * Mathf.PI));
+        Transform pad = huellas[partida.Turno].transform;
+        pad.localScale = Vector3.one * (1f + 0.16f * latido);
+
+        aura.gameObject.SetActive(true);
+        aura.rectTransform.anchoredPosition = pad.GetComponent<RectTransform>().anchoredPosition;
+        aura.rectTransform.SetSiblingIndex(Mathf.Max(0, pad.GetSiblingIndex() - 1));
+        Color color = ColorDeTurno[partida.Turno];
+        color.a = 0.35f + 0.55f * latido;
+        aura.color = color;
+
+        cartel.rectTransform.localScale = Vector3.one * (1f + 0.04f * latido);
+    }
+
+    void TerminarViaje()
+    {
+        foreach (Huella huella in huellas) huella.transform.localScale = Vector3.one;
+        aura.gameObject.SetActive(false);
+        cartel.rectTransform.localScale = Vector3.one;
     }
 
     void ActualizarCartel()
@@ -337,6 +374,7 @@ public class GameManagerObjetos : MonoBehaviour
             return;
         }
         zona.gameObject.SetActive(false);
+        TerminarViaje();
         foreach (Huella huella in huellas) huella.gameObject.SetActive(false);
         dibujoBuscado.enabled = false;
         cartel.color = Claro;
@@ -357,9 +395,16 @@ public class GameManagerObjetos : MonoBehaviour
         PintarHuellas(apoyada);
         partida.Anotar(seguimiento.Registro, 0);
 
+        if (partida.EnPausa)
+        {
+            tiempoDelAviso += Time.deltaTime;   // con la pausa del juego no avanza
+            Latir();
+        }
+
         if (estabaEnPausa && !partida.EnPausa)
         {
             estabaEnPausa = false;
+            TerminarViaje();
             ActualizarCartel();
         }
         // La pista de zona aparece de a poco y se queda quieta
@@ -386,9 +431,9 @@ public class GameManagerObjetos : MonoBehaviour
         {
             bool espera = i != partida.Turno && !partida.EnPausa;
             Image fondo = huellas[i].GetComponent<Image>();
-            fondo.color = !espera ? Claro : apoyada ? new Color(0.72f, 0.85f, 0.66f) : ColorDeTurno[i];
+            fondo.color = partida.EnPausa ? (i == partida.Turno ? ColorDeTurno[i] : Claro) : !espera ? Claro : apoyada ? new Color(0.72f, 0.85f, 0.66f) : ColorDeTurno[i];
             textosHuella[i].text = nombres[i] + "\n" +
-                (partida.EnPausa ? "..." : !espera ? "te toca buscar" : apoyada ? "¡muy bien!" : "dejá tu dedo acá");
+                (partida.EnPausa ? (i == partida.Turno ? "¡te toca!" : "...") : !espera ? "te toca buscar" : apoyada ? "¡muy bien!" : "dejá tu dedo acá");
         }
     }
 
