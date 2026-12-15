@@ -70,11 +70,11 @@ public static class ServicioPerfiles
 
     // Guarda fondo e intensidad. alTerminar recibe null si se guardó, o el mensaje de error
     public static IEnumerator GuardarColores(string perfilId, string fondo, string intensidad,
-        Action<string> alTerminar)
+        Action<string> alTerminar, int sonido = NivelDeSonido.PorDefecto)
     {
         string problema = null;
         yield return Pedir("POST", sesion => ContratoPerfiles.RutaColores,
-            sesion => ContratoPerfiles.CuerpoColores(perfilId, fondo, intensidad),
+            sesion => ContratoPerfiles.CuerpoColores(perfilId, fondo, intensidad, sonido),
             (filas, error) => problema = error ?? Fallo(filas), "resolution=merge-duplicates,");
         alTerminar(problema);
     }

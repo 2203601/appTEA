@@ -279,7 +279,7 @@ public class GameManagerEncajar : MonoBehaviour
         {
             if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
             piezaSoltada.transform.SetParent(piezaAEncajar.transform, true);
-            if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+            if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
 
             TerminarRonda();
             return;
@@ -370,7 +370,7 @@ public class GameManagerEncajar : MonoBehaviour
         {
             esperandoSiguienteRonda = true;
             if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
-            if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+            if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
             Invoke(nameof(TerminarJuego), delayEntreRondas);
         }
     }

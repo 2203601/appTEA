@@ -482,7 +482,7 @@ public class GameManagerLinea : MonoBehaviour
     {
         metricas.CompletarFigura();
         if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesCorrecto);
-        if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+        if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
         if (confeti != null)
         {
             confeti.Clear();
@@ -500,7 +500,7 @@ public class GameManagerLinea : MonoBehaviour
         if (pictograma != null) pictograma.gameObject.SetActive(false);
         if (rondaText != null) rondaText.text = "";
         if (feedbackText != null) feedbackText.text = FraseAlAzar(frasesFin);
-        if (personaje != null) personaje.SetTrigger(SonreirTrigger);
+        if (personaje != null) { personaje.SetTrigger(SonreirTrigger); ServicioDeSonido.Reproducir("acierto"); }
         if (confeti != null)
         {
             confeti.Clear();

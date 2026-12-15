@@ -291,7 +291,11 @@ public class GameManagerObjetos : MonoBehaviour
         if (partida.EnPausa) EmpezarViaje();
     }
 
-    void EmpezarViaje() => tiempoDelAviso = 0;
+    void EmpezarViaje()
+    {
+        tiempoDelAviso = 0;
+        ServicioDeSonido.Reproducir("turno");
+    }
 
     // Dos latidos suaves y bien visibles en la huella de quien sigue: se agranda, se pinta de su color
     // y un resplandor aparece detrás; el cartel de arriba también se agranda un poco
@@ -365,7 +369,7 @@ public class GameManagerObjetos : MonoBehaviour
         // Lo encontrado queda en verde y apagado, para ver cuánto falta
         objeto.Ficha.GetComponent<Image>().color = new Color(0.72f, 0.85f, 0.66f);
         objeto.Ficha.GetComponent<CanvasGroup>().alpha = 0.5f;
-        if (personaje != null) personaje.SetTrigger("Sonreir");
+        if (personaje != null) { personaje.SetTrigger("Sonreir"); ServicioDeSonido.Reproducir("acierto"); }
         partida.Anotar(seguimiento.Registro, 0);
 
         if (!partida.Terminada)
