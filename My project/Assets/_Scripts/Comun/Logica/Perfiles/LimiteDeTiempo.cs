@@ -43,11 +43,18 @@ public static class LimiteDeTiempo
     }
 
     // Lo que ve el niño: minutos redondeados para arriba, para que "0 min" signifique que se terminó
-    public static string TextoRestante(int limiteMinutos, int jugadoSeg)
+    static readonly string[] Descansar =
+    {
+        "Por hoy, ¡a descansar!", "¡Qué lindo jugar hoy! Mañana más.", "Por hoy terminamos. ¡Hasta mañana!",
+        "Hoy jugamos mucho. ¡A descansar!",
+    };
+
+    // "variante" (por ejemplo el día del año) cambia la frase de "se terminó" para que no sea siempre la misma
+    public static string TextoRestante(int limiteMinutos, int jugadoSeg, int variante = 0)
     {
         int? queda = Restante(limiteMinutos, jugadoSeg);
         if (queda == null) return "";
-        if (queda.Value == 0) return "Por hoy, ¡a descansar!";
+        if (queda.Value == 0) return Descansar[Math.Abs(variante) % Descansar.Length];
         int minutos = (queda.Value + 59) / 60;
         return minutos == 1 ? "Hoy queda 1 min" : "Hoy quedan " + minutos + " min";
     }
@@ -55,10 +62,18 @@ public static class LimiteDeTiempo
     static readonly string[] Dormido =
     {
         "Zzz... ¡Jugamos mucho hoy! Mañana seguimos.", "Zzz... Estoy cansadito. ¡Mañana jugamos más!",
-        "Zzz... Ya es hora de descansar. ¡Hasta mañana!",
+        "Zzz... Ya es hora de descansar. ¡Hasta mañana!", "Zzz... Descansamos un ratito. ¡Mañana seguimos!",
     };
 
-    public static string FraseDormido(int numero) => Dormido[Math.Abs(numero) % Dormido.Length];
+    static readonly string[] DormidoDeNoche =
+    {
+        "Zzz... ¡Buenas noches! Mañana jugamos de nuevo.", "Zzz... Ya es de noche. ¡A soñar bonito!",
+        "Zzz... Tengo sueñito. ¡Hasta mañana!",
+    };
+
+    // De noche (desde las 19 hasta las 5) el dino se despide con buenas noches
+    public static string FraseDormido(int numero, int hora = 12) =>
+        hora >= 19 || hora < 6 ? DormidoDeNoche[Math.Abs(numero) % DormidoDeNoche.Length] : Dormido[Math.Abs(numero) % Dormido.Length];
 
     // daily_time_limit: null en la base si no hay límite
     public static string CuerpoLimite(int minutos) =>

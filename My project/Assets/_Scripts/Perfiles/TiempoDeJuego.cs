@@ -61,6 +61,14 @@ public class TiempoDeJuego : MonoBehaviour
         }
     }
 
+    // Para la pausa: lo que queda hoy ("" si el perfil no tiene límite)
+    public static string TextoDeHoy()
+    {
+        string perfil = PerfilActual();
+        int limite = LimiteDe(perfil);
+        return perfil.Length == 0 || limite <= 0 ? "" : LimiteDeTiempo.TextoRestante(limite, JugadoHoy(perfil), DateTime.Today.DayOfYear);
+    }
+
     public static bool PuedeJugar() => !Agotado;
 
     // Solo el dino del inicio y del menú se duerme (en las pantallas del adulto sigue despierto)
@@ -77,7 +85,7 @@ public class TiempoDeJuego : MonoBehaviour
     public static void AvisarDormido()
     {
         var dino = FindFirstObjectByType<DinoQueResponde>();
-        if (dino != null) dino.Decir(LimiteDeTiempo.FraseDormido(UnityEngine.Random.Range(0, 1000)));
+        if (dino != null) dino.Decir(LimiteDeTiempo.FraseDormido(UnityEngine.Random.Range(0, 1000), DateTime.Now.Hour));
     }
 
     // ---- Indicador y dino dormido, en el inicio y en el menú de juegos
@@ -137,7 +145,7 @@ public class TiempoDeJuego : MonoBehaviour
         if (lienzo == null) return;
         Font fuente = FindFirstObjectByType<Text>()?.font;
         int jugado = JugadoHoy(perfil);
-        Indicador(lienzo.transform, fuente, LimiteDeTiempo.TextoRestante(limite, jugado), LimiteDeTiempo.Fraccion(limite, jugado));
+        Indicador(lienzo.transform, fuente, LimiteDeTiempo.TextoRestante(limite, jugado, DateTime.Today.DayOfYear), LimiteDeTiempo.Fraccion(limite, jugado));
         if (LimiteDeTiempo.Agotado(limite, jugado) && dino != null) Dormir(dino, fuente);
     }
 

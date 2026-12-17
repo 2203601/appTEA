@@ -42,6 +42,7 @@ public class ServicioDeSonido : MonoBehaviour
         foreach (Button boton in FindObjectsByType<Button>(FindObjectsInactive.Include))
         {
             if (enJuego && !EsDeNavegacion(boton)) continue;
+            if (boton.GetComponentInParent<OptionButtonUI>() != null || boton.GetComponentInParent<GameCardUI>() != null) continue;   // tienen su propio sonido
             if (!conSonido.Add(boton.GetInstanceID())) continue;
             boton.onClick.AddListener(() => ReproducirConTono("toque", Random.Range(0.96f, 1.06f)));
         }
@@ -99,7 +100,7 @@ public class ServicioDeSonido : MonoBehaviour
     public static void Reproducir(string nombre, bool interrumpir = false) => Reproducir(nombre, NivelActual(), interrumpir);
 
     // Un sonido corto con el tono cambiado (1 = normal): los pasos y los ruiditos del dino varían un poco
-    public static void ReproducirConTono(string nombre, float tono)
+    public static void ReproducirConTono(string nombre, float tono, float volumen = 1f)
     {
         int nivel = NivelActual();
         if (instancia == null || !NivelDeSonido.Activo(nivel)) return;
@@ -110,7 +111,7 @@ public class ServicioDeSonido : MonoBehaviour
         }
         if (clip == null) return;
         instancia.fuenteCorta.pitch = tono;
-        instancia.fuenteCorta.PlayOneShot(clip, NivelDeSonido.Volumen(nivel));
+        instancia.fuenteCorta.PlayOneShot(clip, NivelDeSonido.Volumen(nivel) * volumen);
     }
 
     // Con un nivel dado: para que el adulto escuche cómo suena mientras lo elige

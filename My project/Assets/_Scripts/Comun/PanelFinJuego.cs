@@ -38,9 +38,17 @@ public class PanelFinJuego : MonoBehaviour
         ServicioDeSonido.Reproducir("fin", true);
         Transform mensaje = panel.transform.Find("Caja/Mensaje");
         if (mensaje != null && mensaje.TryGetComponent(out Text texto)) texto.text = FrasesDelDino.Terminar(Random.Range(0, 1000));
+        if (botonMenu.targetGraphic is Image fondoBoton && !string.IsNullOrEmpty(HayPerfilJugando())) fondoBoton.color = ComoSeJuega.ColorDeBoton("BotonVolver");
         AvisarEstrella();
         Transform caja = panel.transform.Find("Caja");
         if (caja != null && mensaje != null && mensaje.TryGetComponent(out Text rotulo)) ComoSeJuega.BotonDeFin(caja, rotulo.font);
+    }
+
+    // Hay un perfil de la familia jugando (si no, el botón queda como está)
+    static string HayPerfilJugando()
+    {
+        var auth = ServicioAutenticacion.Instancia;
+        return auth != null && auth.HaySesion && PerfilElegido.Obtener(auth.Sesion.UsuarioId) != System.Guid.Empty ? "si" : "";
     }
 
     // Un destello suave cuando aparece la estrella, después de la melodía de cierre

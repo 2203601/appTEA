@@ -63,7 +63,7 @@ public class DinoQueResponde : MonoBehaviour, IPointerClickHandler
         if (!esAmancay && TiempoDeJuego.DormidoAca)
         {
             ServicioDeSonido.Reproducir("dormido");
-            Decir(LimiteDeTiempo.FraseDormido(toques++));
+            Decir(LimiteDeTiempo.FraseDormido(toques++, System.DateTime.Now.Hour));
             return;
         }
         ServicioDeSonido.ReproducirConTono("dino", Random.Range(0.92f, 1.12f));   // dormido no hace ruidito

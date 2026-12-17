@@ -33,6 +33,8 @@ public static class ComoSeJuega
     }
 
     // El tono que le toca, en la combinación elegida, a un botón con ese nombre
+    public static Color ColorDeBoton(string boton) => Tono(boton);
+
     static Color Tono(string boton)
     {
         Cielo.Color c = Cielo.Para("botones2_verde", boton, 0, Fondo());

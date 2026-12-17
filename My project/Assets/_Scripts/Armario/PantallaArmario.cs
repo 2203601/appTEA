@@ -162,6 +162,7 @@ public class PantallaArmario : MonoBehaviour
         {
             var nuevos = Armario.Cambiar(puestos, a.Id);
             bool seLoPone = nuevos.Contains(a.Id);
+            if (seLoPone) ServicioDeSonido.Reproducir("ponerse");
             Guardar(comprados, nuevos, color, seLoPone ? "¡Me encanta!" : "Lo guardo en el armario.", seLoPone);
         }
         else

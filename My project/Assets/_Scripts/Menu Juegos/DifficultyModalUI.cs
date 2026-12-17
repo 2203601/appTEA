@@ -71,6 +71,7 @@ public class DifficultyModalUI : MonoBehaviour
         }
 
         panelRaiz.SetActive(true);
+        ServicioDeSonido.Reproducir("abrir");
         Decir(FrasesDelDino.DeJuego(juego.gameId));
         if (botonVolver != null) botonVolver.SetActive(false);
 

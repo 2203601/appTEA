@@ -19,9 +19,9 @@ public static class ContratoAuth
     {
         string problema = ValidarEmail(email);
         if (problema != null) return problema;
-        if (string.IsNullOrEmpty(contrasena)) return "Escribí la contraseña.";
+        if (string.IsNullOrEmpty(contrasena)) return "Escribí tu contraseña.";
         if (contrasena.Length < LargoMinimoContrasena)
-            return "La contraseña tiene que tener al menos " + LargoMinimoContrasena + " caracteres.";
+            return "La contraseña necesita al menos " + LargoMinimoContrasena + " caracteres.";
         return null;
     }
 
@@ -30,7 +30,7 @@ public static class ContratoAuth
     {
         string problema = ValidarDatos(email, contrasena);
         if (problema != null) return problema;
-        return contrasena == repetida ? null : "Las contraseñas no coinciden.";
+        return contrasena == repetida ? null : "Las contraseñas no coinciden. Escribilas de nuevo.";
     }
 
     public static string ValidarEmail(string email) =>
@@ -46,8 +46,8 @@ public static class ContratoAuth
         if (!Regex.IsMatch(NormalizarCodigo(codigo), @"^\d{6,10}$")) return "Escribí el código que te llegó por correo.";
         if (string.IsNullOrEmpty(contrasena)) return "Escribí la contraseña nueva.";
         if (contrasena.Length < LargoMinimoContrasena)
-            return "La contraseña tiene que tener al menos " + LargoMinimoContrasena + " caracteres.";
-        return contrasena == repetida ? null : "Las contraseñas no coinciden.";
+            return "La contraseña necesita al menos " + LargoMinimoContrasena + " caracteres.";
+        return contrasena == repetida ? null : "Las contraseñas no coinciden. Escribilas de nuevo.";
     }
 
     public static string CuerpoRecuperar(string email) =>
@@ -96,13 +96,13 @@ public static class ContratoAuth
 
         switch (error != null ? error.error_code : null)
         {
-            case "invalid_credentials": return "El correo o la contraseña no son correctos.";
+            case "invalid_credentials": return "El correo o la contraseña no son correctos. Revisalos y probá de nuevo.";
             case "email_not_confirmed": return "Falta confirmar el correo. Revisá tu bandeja de entrada.";
             case "user_already_exists":
-            case "email_exists": return "Ya existe una cuenta con ese correo.";
+            case "email_exists": return "Ese correo ya tiene una cuenta. Probá iniciar sesión.";
             case "weak_password": return "La contraseña es muy débil. Probá con una más larga.";
             case "email_address_invalid":
-            case "validation_failed": return "Revisá el correo y la contraseña.";
+            case "validation_failed": return "Revisá el correo y la contraseña, por favor.";
             case "signup_disabled": return "Por el momento no se pueden crear cuentas.";
             case "otp_expired": return "El código venció o no es correcto. Pedí uno nuevo.";
             case "same_password": return "La contraseña nueva tiene que ser distinta de la anterior.";

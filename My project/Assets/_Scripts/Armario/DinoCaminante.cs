@@ -95,7 +95,7 @@ public class DinoCaminante : MonoBehaviour
         if (cuadro != ultimoCuadro)
         {
             ultimoCuadro = cuadro;
-            ServicioDeSonido.ReproducirConTono("paso", cuadro % 2 == 0 ? 1f : 0.88f);   // un pasito por cuadro, izquierdo y derecho
+            ServicioDeSonido.ReproducirConTono("paso", cuadro % 2 == 0 ? 1f : 0.88f, 0.55f);   // un pasito por cuadro, izquierdo y derecho
         }
     }
 

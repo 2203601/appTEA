@@ -50,4 +50,13 @@ public class LimiteDeTiempoTests
         Assert.AreEqual("{\"daily_time_limit\":45}", LimiteDeTiempo.CuerpoLimite(45));
         StringAssert.StartsWith("Zzz", LimiteDeTiempo.FraseDormido(7));
     }
+
+    [Test]
+    public void ElDinoSeDespideDeNocheYLaFraseDeDescansoVaria()
+    {
+        StringAssert.Contains("noche", LimiteDeTiempo.FraseDormido(0, 21) + LimiteDeTiempo.FraseDormido(1, 21));
+        StringAssert.DoesNotContain("Buenas noches", LimiteDeTiempo.FraseDormido(0, 15));
+        Assert.AreEqual("Por hoy, ¡a descansar!", LimiteDeTiempo.TextoRestante(30, 1800));
+        Assert.AreNotEqual(LimiteDeTiempo.TextoRestante(30, 1800, 0), LimiteDeTiempo.TextoRestante(30, 1800, 1));
+    }
 }

@@ -20,7 +20,7 @@ public class OptionButtonUI : MonoBehaviour
         if (nombre != null) nombre.sprite = nombresprite;
 
         boton.onClick.RemoveAllListeners();
-        boton.onClick.AddListener(() => onElegido(Id));
+        boton.onClick.AddListener(() => { ServicioDeSonido.Reproducir("elegir"); onElegido(Id); });
 
         SetSeleccionado(false);
     }
