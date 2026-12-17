@@ -208,8 +208,8 @@ public class TiempoDeJuego : MonoBehaviour
         lleno.anchorMin = Vector2.zero;
         lleno.anchorMax = new Vector2(Mathf.Clamp01(fraccion), 1);
         lleno.offsetMin = lleno.offsetMax = Vector2.zero;
-        // Verde mientras queda bastante; ámbar suave al final (nunca rojo: no es un reto)
-        Pintar(lleno, fraccion > 0.25f ? new Color(0.37f, 0.61f, 0.55f) : new Color(0.91f, 0.73f, 0.33f));
+        // Siempre el mismo verde, sin colores de alerta: no es un reto ni hay que apurar al niño
+        Pintar(lleno, new Color(0.37f, 0.61f, 0.55f));   // siempre el mismo verde calmo: no cambia a un color de alerta
     }
 
     // El dino respira despacio y le salen unas "Z" del lado izquierdo de la cabeza (el globo queda a la derecha)
