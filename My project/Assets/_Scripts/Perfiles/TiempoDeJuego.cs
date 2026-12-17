@@ -61,6 +61,14 @@ public class TiempoDeJuego : MonoBehaviour
         }
     }
 
+    // Para la pausa: lo que queda hoy ("" si el perfil no tiene límite)
+    public static string TextoDeHoy()
+    {
+        string perfil = PerfilActual();
+        int limite = LimiteDe(perfil);
+        return perfil.Length == 0 || limite <= 0 ? "" : LimiteDeTiempo.TextoRestante(limite, JugadoHoy(perfil), DateTime.Today.DayOfYear);
+    }
+
     public static bool PuedeJugar() => !Agotado;
 
     // Solo el dino del inicio y del menú se duerme (en las pantallas del adulto sigue despierto)
@@ -77,7 +85,7 @@ public class TiempoDeJuego : MonoBehaviour
     public static void AvisarDormido()
     {
         var dino = FindFirstObjectByType<DinoQueResponde>();
-        if (dino != null) dino.Decir(LimiteDeTiempo.FraseDormido(UnityEngine.Random.Range(0, 1000)));
+        if (dino != null) dino.Decir(LimiteDeTiempo.FraseDormido(UnityEngine.Random.Range(0, 1000), DateTime.Now.Hour));
     }
 
     // ---- Indicador y dino dormido, en el inicio y en el menú de juegos
@@ -137,7 +145,7 @@ public class TiempoDeJuego : MonoBehaviour
         if (lienzo == null) return;
         Font fuente = FindFirstObjectByType<Text>()?.font;
         int jugado = JugadoHoy(perfil);
-        Indicador(lienzo.transform, fuente, LimiteDeTiempo.TextoRestante(limite, jugado), LimiteDeTiempo.Fraccion(limite, jugado));
+        Indicador(lienzo.transform, fuente, LimiteDeTiempo.TextoRestante(limite, jugado, DateTime.Today.DayOfYear), LimiteDeTiempo.Fraccion(limite, jugado));
         if (LimiteDeTiempo.Agotado(limite, jugado) && dino != null) Dormir(dino, fuente);
     }
 
@@ -208,8 +216,8 @@ public class TiempoDeJuego : MonoBehaviour
         lleno.anchorMin = Vector2.zero;
         lleno.anchorMax = new Vector2(Mathf.Clamp01(fraccion), 1);
         lleno.offsetMin = lleno.offsetMax = Vector2.zero;
-        // Verde mientras queda bastante; ámbar suave al final (nunca rojo: no es un reto)
-        Pintar(lleno, fraccion > 0.25f ? new Color(0.37f, 0.61f, 0.55f) : new Color(0.91f, 0.73f, 0.33f));
+        // Siempre el mismo verde, sin colores de alerta: no es un reto ni hay que apurar al niño
+        Pintar(lleno, new Color(0.37f, 0.61f, 0.55f));   // siempre el mismo verde calmo: no cambia a un color de alerta
     }
 
     // El dino respira despacio y le salen unas "Z" del lado izquierdo de la cabeza (el globo queda a la derecha)

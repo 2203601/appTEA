@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TMPro;
 using UnityEngine.UI;
 
 // Reproduce los sonidos suaves de la app (Resources/Sonidos) con el volumen que el adulto eligió para el perfil.
@@ -41,8 +42,21 @@ public class ServicioDeSonido : MonoBehaviour
         foreach (Button boton in FindObjectsByType<Button>(FindObjectsInactive.Include))
         {
             if (enJuego && !EsDeNavegacion(boton)) continue;
+            if (boton.GetComponentInParent<OptionButtonUI>() != null || boton.GetComponentInParent<GameCardUI>() != null) continue;   // tienen su propio sonido
             if (!conSonido.Add(boton.GetInstanceID())) continue;
             boton.onClick.AddListener(() => ReproducirConTono("toque", Random.Range(0.96f, 1.06f)));
+        }
+        if (enJuego) return;
+        // Un "tic" muy suave en cada letra que se escribe (correo, nombre, código...)
+        foreach (InputField campo in FindObjectsByType<InputField>(FindObjectsInactive.Include))
+        {
+            if (!conSonido.Add(campo.GetInstanceID())) continue;
+            campo.onValueChanged.AddListener(texto => { if (campo.isFocused) ReproducirConTono("tecla", Random.Range(0.94f, 1.08f)); });
+        }
+        foreach (TMP_InputField campo in FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include))
+        {
+            if (!conSonido.Add(campo.GetInstanceID())) continue;
+            campo.onValueChanged.AddListener(texto => { if (campo.isFocused) ReproducirConTono("tecla", Random.Range(0.94f, 1.08f)); });
         }
     }
 
@@ -86,7 +100,7 @@ public class ServicioDeSonido : MonoBehaviour
     public static void Reproducir(string nombre, bool interrumpir = false) => Reproducir(nombre, NivelActual(), interrumpir);
 
     // Un sonido corto con el tono cambiado (1 = normal): los pasos y los ruiditos del dino varían un poco
-    public static void ReproducirConTono(string nombre, float tono)
+    public static void ReproducirConTono(string nombre, float tono, float volumen = 1f)
     {
         int nivel = NivelActual();
         if (instancia == null || !NivelDeSonido.Activo(nivel)) return;
@@ -97,7 +111,7 @@ public class ServicioDeSonido : MonoBehaviour
         }
         if (clip == null) return;
         instancia.fuenteCorta.pitch = tono;
-        instancia.fuenteCorta.PlayOneShot(clip, NivelDeSonido.Volumen(nivel));
+        instancia.fuenteCorta.PlayOneShot(clip, NivelDeSonido.Volumen(nivel) * volumen);
     }
 
     // Con un nivel dado: para que el adulto escuche cómo suena mientras lo elige

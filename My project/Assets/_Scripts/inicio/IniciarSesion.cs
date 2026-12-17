@@ -25,6 +25,7 @@ public class IniciarSesion : MonoBehaviour
 
     void OnMouseDown()
     {
+        ServicioDeSonido.ReproducirConTono("toque", 1f);
         SceneManager.LoadScene(1);
     }
 }

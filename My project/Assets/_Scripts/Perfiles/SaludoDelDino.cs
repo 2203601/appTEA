@@ -33,7 +33,7 @@ public class SaludoDelDino : MonoBehaviour
         }
         if (!esSesion && TiempoDeJuego.DormidoAca)
         {
-            dino.Decir(LimiteDeTiempo.FraseDormido(numero));
+            dino.Decir(LimiteDeTiempo.FraseDormido(numero, System.DateTime.Now.Hour));
             return;
         }
         dino.Decir(frase, true);

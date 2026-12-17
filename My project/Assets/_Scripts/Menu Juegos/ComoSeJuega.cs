@@ -15,6 +15,15 @@ public static class ComoSeJuega
         return auth != null && auth.HaySesion ? PerfilElegido.Obtener(auth.Sesion.UsuarioId).ToString() : "";
     }
 
+    // El adulto puede apagar las tarjetas de un perfil (Ajustes > Personalizar). Se guarda en la tablet.
+    public static bool Activadas(string perfil) => PlayerPrefs.GetInt("tarjetas_" + perfil, 1) == 1;
+
+    public static void Activar(string perfil, bool si)
+    {
+        PlayerPrefs.SetInt("tarjetas_" + perfil, si ? 1 : 0);
+        PlayerPrefs.Save();
+    }
+
     static string Clave(string juego) => "como_se_juega_" + Perfil() + "_" + juego;
 
     static string Fondo()
@@ -24,6 +33,8 @@ public static class ComoSeJuega
     }
 
     // El tono que le toca, en la combinación elegida, a un botón con ese nombre
+    public static Color ColorDeBoton(string boton) => Tono(boton);
+
     static Color Tono(string boton)
     {
         Cielo.Color c = Cielo.Para("botones2_verde", boton, 0, Fondo());
@@ -58,7 +69,7 @@ public static class ComoSeJuega
         juegoActual = (idDelJuego ?? "").ToLowerInvariant();
         fuenteActual = fuente;
         esDificil = dificil;
-        if (Dibujo(juegoActual) == null) return;
+        if (!Activadas(Perfil()) || Dibujo(juegoActual) == null) return;
 
         Button ayuda = Boton(ventana.transform, "AyudaDelJuego", "?", fuente, new Vector2(70, 70), 44, Tono("BotonVolver"));
         var rect = (RectTransform)ayuda.transform;
@@ -72,13 +83,43 @@ public static class ComoSeJuega
     // La primera vez que un perfil ve cada tarjeta, aparece sola; también al pasar a Difícil en Emociones
     public static void MostrarSiEsNueva()
     {
-        if (ventanaDelJuego == null || !ventanaDelJuego.activeInHierarchy) return;
+        if (ventanaDelJuego == null || !ventanaDelJuego.activeInHierarchy || !Activadas(Perfil())) return;
         string variante = Variante();
         Texture2D dibujo = Dibujo(variante);
         if (dibujo == null || PlayerPrefs.GetInt(Clave(variante), 0) == 1) return;
         PlayerPrefs.SetInt(Clave(variante), 1);
         PlayerPrefs.Save();
         Mostrar(ventanaDelJuego, dibujo, fuenteActual);
+    }
+
+    static string IdDeEscena(string escena)
+    {
+        switch (escena)
+        {
+            case "JuegoMemoria": return "memoria";
+            case "JuegoEncajarPiezas": return "piezas";
+            case "JuegoCompletar": return "completar";
+            case "JuegoLinea": return "linea";
+            case "JuegoEmociones": return "emociones";
+            case "JuegoObjetos": return "objetos";
+            default: return "";
+        }
+    }
+
+    // En el cartel de fin de un juego: un "?" para repasar cómo se juega (si las tarjetas están activadas)
+    public static void BotonDeFin(Transform caja, Font fuente)
+    {
+        if (caja == null || caja.Find("AyudaDelJuego") != null || !Activadas(Perfil())) return;
+        string juego = IdDeEscena(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+        string variante = juego == "emociones" && GameSession.SelectedDifficulty == Difficulty.Dificil ? "emociones_dificil" : juego;
+        if (juego == "" || Dibujo(variante) == null) return;
+
+        Button ayuda = Boton(caja, "AyudaDelJuego", "?", fuente, new Vector2(60, 60), 38, Tono("BotonVolver"));
+        var rect = (RectTransform)ayuda.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(1, 1);
+        rect.anchoredPosition = new Vector2(-45, -45);
+        GameObject ventana = caja.gameObject;
+        ayuda.onClick.AddListener(() => Mostrar(ventana, Dibujo(variante), fuente));
     }
 
     static void Mostrar(GameObject ventana, Texture2D dibujo, Font fuente)
