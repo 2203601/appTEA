@@ -60,6 +60,8 @@ public static class ContratoBiometria
     {
         if (e == null) return "Identidad: sin verificar. Es el primer paso para que revisen tu cuenta.";
         string prueba = e.es_prueba ? " (prueba)" : "";
+        if (e.dni_coincide == "no_coincide")
+            return "Identidad: no es el mismo DNI que cargaste" + prueba + ". No se puede confirmar tu cuenta.";
         switch (e.identity_result)
         {
             case "aprobado": return "Identidad: verificada" + prueba + ". Falta que se confirme tu matrícula.";
@@ -76,7 +78,7 @@ public static class ContratoBiometria
 
     // El botón de verificar solo aparece si no hay un resultado que esté esperando a una persona
     public static bool PuedeIniciar(EstadoDeIdentidad e) =>
-        e == null || (e.identity_result != "aprobado" && e.identity_result != "dudoso");
+        e == null || e.dni_coincide == "no_coincide" || (e.identity_result != "aprobado" && e.identity_result != "dudoso");
 
     public static string TextoBoton(EstadoDeIdentidad e) =>
         e == null || (string.IsNullOrEmpty(e.identity_result) && e.provider_status != "Abandoned" && e.provider_status != "Expired")
@@ -95,7 +97,7 @@ public static class ContratoBiometria
             case "dudoso": resultado = "dudosa"; break;
             default: resultado = string.IsNullOrEmpty(r.provider_status) ? "sin resultado" : "pendiente (" + r.provider_status + ")"; break;
         }
-        string dni = r.dni_coincide == "coincide" ? " · el DNI coincide" : r.dni_coincide == "no_coincide" ? " · el DNI NO coincide" : "";
+        string dni = r.dni_coincide == "coincide" ? " · el DNI coincide" : r.dni_coincide == "no_coincide" ? " · NO es el mismo DNI" : "";
         return "Identidad (Didit): " + resultado + dni + (r.es_prueba ? " · PRUEBA, no vale" : "");
     }
 }
@@ -105,6 +107,7 @@ public class EstadoDeIdentidad
 {
     public string provider_status;
     public string identity_result;
+    public string dni_coincide;
     public bool es_prueba;
 }
 

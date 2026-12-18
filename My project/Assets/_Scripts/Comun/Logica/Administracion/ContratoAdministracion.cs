@@ -70,7 +70,8 @@ public static class ContratoAdministracion
     public static string TextoDeIdentidad(Solicitud s)
     {
         string texto = ContratoBiometria.TextoParaAdministrador(UltimaRevision(s));
-        return IdentidadConfirmada(s) ? texto : texto + ". Todavía no podés aprobar ni rechazar: primero tiene que verificarla.";
+        if (!IdentidadConfirmada(s)) return texto + ". Todavía no podés aprobar ni rechazar: primero tiene que verificarla.";
+        return DniDistinto(s) ? texto + ". No es el mismo DNI: no se puede aprobar." : texto;
     }
 
     // La verificación de identidad es obligatoria: sin el resultado de Didit no se puede resolver la cuenta
@@ -81,8 +82,11 @@ public static class ContratoAdministracion
                (r.identity_result == "aprobado" || r.identity_result == "dudoso" || r.identity_result == "rechazado");
     }
 
-    // Con un resultado "rechazado" solo se puede rechazar (o dejar en revisión)
-    public static bool PuedeAprobar(Solicitud s) => IdentidadConfirmada(s) && UltimaRevision(s).identity_result != "rechazado";
+    static bool DniDistinto(Solicitud s) => UltimaRevision(s)?.dni_coincide == "no_coincide";
+
+    // Con un resultado "rechazado" o con otro DNI solo se puede rechazar (o dejar en revisión)
+    public static bool PuedeAprobar(Solicitud s) =>
+        IdentidadConfirmada(s) && UltimaRevision(s).identity_result != "rechazado" && !DniDistinto(s);
 
     public static string Especialidad(Solicitud s)
     {

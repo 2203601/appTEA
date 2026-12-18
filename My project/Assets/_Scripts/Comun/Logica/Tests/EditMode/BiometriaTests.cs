@@ -64,7 +64,7 @@ public class BiometriaTests
         StringAssert.Contains("aprobada", ContratoBiometria.TextoParaAdministrador(r));
         StringAssert.Contains("el DNI coincide", ContratoBiometria.TextoParaAdministrador(r));
         r.dni_coincide = "no_coincide";
-        StringAssert.Contains("el DNI NO coincide", ContratoBiometria.TextoParaAdministrador(r));
+        StringAssert.Contains("NO es el mismo DNI", ContratoBiometria.TextoParaAdministrador(r));
         r.es_prueba = true;
         StringAssert.Contains("PRUEBA", ContratoBiometria.TextoParaAdministrador(r));
         StringAssert.Contains("sin verificación biométrica", ContratoBiometria.TextoParaAdministrador(null));
@@ -108,5 +108,18 @@ public class BiometriaTests
         Solicitud no = new Solicitud { verification_status = "pending", identity_verifications = new[] { new RevisionDeIdentidad { method = "biometrica", identity_result = "rechazado" } } };
         Assert.IsTrue(ContratoAdministracion.IdentidadConfirmada(no));
         Assert.IsFalse(ContratoAdministracion.PuedeAprobar(no));
+    }
+
+    [Test]
+    public void SiNoEsElMismoDniNoSePuedeAprobarYSeAvisa()
+    {
+        Solicitud otro = new Solicitud { verification_status = "pending", identity_verifications = new[] { new RevisionDeIdentidad { method = "biometrica", identity_result = "aprobado", dni_coincide = "no_coincide" } } };
+        Assert.IsTrue(ContratoAdministracion.IdentidadConfirmada(otro));
+        Assert.IsFalse(ContratoAdministracion.PuedeAprobar(otro));
+        StringAssert.Contains("No es el mismo DNI", ContratoAdministracion.TextoEstado(otro));
+
+        var estado = new EstadoDeIdentidad { identity_result = "aprobado", dni_coincide = "no_coincide" };
+        StringAssert.Contains("no es el mismo DNI", ContratoBiometria.TextoEstado(estado));
+        Assert.IsTrue(ContratoBiometria.PuedeIniciar(estado));
     }
 }

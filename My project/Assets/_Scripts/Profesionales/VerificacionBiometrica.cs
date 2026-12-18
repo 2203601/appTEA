@@ -107,6 +107,7 @@ public class VerificacionBiometrica : MonoBehaviour
     // Verde si está verificada, rojo si no se pudo, celeste mientras se revisa y amarillo si falta
     static Color ColorDe(EstadoDeIdentidad e)
     {
+        if (e != null && e.dni_coincide == "no_coincide") return new Color(0.98f, 0.85f, 0.83f);
         if (e != null && e.identity_result == "aprobado") return new Color(0.82f, 0.93f, 0.83f);
         if (e != null && e.identity_result == "rechazado") return new Color(0.98f, 0.85f, 0.83f);
         if (e != null && (e.identity_result == "dudoso" || e.provider_status == "In Progress")) return new Color(0.83f, 0.90f, 0.97f);
