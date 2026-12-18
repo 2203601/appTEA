@@ -12,7 +12,7 @@ public static class ContratoAdministracion
     // Todos los profesionales, con su usuario y su especialidad (la tabla del panel)
     public const string RutaProfesionales =
         "/rest/v1/professionals?select=id,dni,license_number,verification_status,users(name,gmail)," +
-        "professional_specialties(specialties(name)),identity_verifications(status,review_note,created_at)" +
+        "professional_specialties(specialties(name)),identity_verifications(status,review_note,method,provider_status,identity_result,dni_coincide,es_prueba,created_at)" +
         "&identity_verifications.order=created_at.desc&identity_verifications.limit=1&order=id";
 
     public const string RutaEstadisticas = "/rest/v1/rpc/admin_stats";
@@ -60,8 +60,29 @@ public static class ContratoAdministracion
     public static string TextoEstado(Solicitud s)
     {
         string nota = NotaDeRevision(s);
-        return "Estado: " + EstadoDe(s) + (string.IsNullOrEmpty(nota) ? "" : " (" + nota + ")");
+        return "Estado: " + EstadoDe(s) + (string.IsNullOrEmpty(nota) ? "" : " (" + nota + ")") +
+               (s != null && s.verification_status == Pendientes ? "\n" + TextoDeIdentidad(s) : "");
     }
+
+    static RevisionDeIdentidad UltimaRevision(Solicitud s) =>
+        s != null && s.identity_verifications != null && s.identity_verifications.Length > 0 ? s.identity_verifications[0] : null;
+
+    public static string TextoDeIdentidad(Solicitud s)
+    {
+        string texto = ContratoBiometria.TextoParaAdministrador(UltimaRevision(s));
+        return IdentidadConfirmada(s) ? texto : texto + ". Todavía no podés aprobar ni rechazar: primero tiene que verificarla.";
+    }
+
+    // La verificación de identidad es obligatoria: sin el resultado de Didit no se puede resolver la cuenta
+    public static bool IdentidadConfirmada(Solicitud s)
+    {
+        RevisionDeIdentidad r = UltimaRevision(s);
+        return r != null && r.method == "biometrica" &&
+               (r.identity_result == "aprobado" || r.identity_result == "dudoso" || r.identity_result == "rechazado");
+    }
+
+    // Con un resultado "rechazado" solo se puede rechazar (o dejar en revisión)
+    public static bool PuedeAprobar(Solicitud s) => IdentidadConfirmada(s) && UltimaRevision(s).identity_result != "rechazado";
 
     public static string Especialidad(Solicitud s)
     {
@@ -76,7 +97,8 @@ public static class ContratoAdministracion
         string mail = s.users != null && !string.IsNullOrEmpty(s.users.gmail) ? s.users.gmail : "-";
         return "Nombre: " + nombre + "\nEmail: " + mail + "\nDNI: " + (string.IsNullOrEmpty(s.dni) ? "-" : s.dni) +
                "\nMatrícula: " + (string.IsNullOrEmpty(s.license_number) ? "-" : s.license_number) +
-               "\nEspecialidad: " + Especialidad(s);
+               "\nEspecialidad: " + Especialidad(s) +
+               "\n" + ContratoBiometria.TextoParaAdministrador(s.identity_verifications != null && s.identity_verifications.Length > 0 ? s.identity_verifications[0] : null);
     }
 
     public static string Contador(int indice, int total) =>

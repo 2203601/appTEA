@@ -89,6 +89,16 @@ public static class ContratoAuth
     public static bool SesionPerdida(int codigoHttp) =>
         codigoHttp == 400 || codigoHttp == 401 || codigoHttp == 403;
 
+    // Con la confirmación de correo activada, registrar un correo que ya tiene cuenta "sale bien" pero
+    // el usuario vuelve sin identidades. Se avisa igual, porque no va a llegar ningún correo.
+    public static bool CorreoYaRegistrado(string respuesta)
+    {
+        if (string.IsNullOrEmpty(respuesta)) return false;
+        return Regex.IsMatch(respuesta, "\"identities\"\\s*:\\s*\\[\\s*\\]");
+    }
+
+    public const string MensajeCorreoYaRegistrado = "Ese correo ya tiene una cuenta. Probá iniciar sesión.";
+
     // Mensaje en español para el adulto. codigoHttp 0 = no hubo respuesta del servidor.
     public static string MensajeDeError(int codigoHttp, RespuestaError error)
     {

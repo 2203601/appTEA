@@ -113,4 +113,13 @@ public class AutenticacionTests
         StringAssert.Contains("venció", ContratoAuth.MensajeDeError(403, new RespuestaError { error_code = "otp_expired" }));
         StringAssert.Contains("distinta", ContratoAuth.MensajeDeError(422, new RespuestaError { error_code = "same_password" }));
     }
+
+    [Test]
+    public void UnCorreoQueYaTeniaCuentaSeDetectaPorqueVuelveSinIdentidades()
+    {
+        Assert.IsTrue(ContratoAuth.CorreoYaRegistrado("{\"id\":\"u1\",\"email\":\"a@b.com\",\"identities\":[]}"));
+        Assert.IsFalse(ContratoAuth.CorreoYaRegistrado("{\"id\":\"u1\",\"email\":\"a@b.com\",\"identities\":[{\"id\":\"x\"}]}"));
+        Assert.IsFalse(ContratoAuth.CorreoYaRegistrado("{\"access_token\":\"t\",\"user\":{\"id\":\"u1\"}}"));
+        Assert.IsFalse(ContratoAuth.CorreoYaRegistrado(""));
+    }
 }
