@@ -38,6 +38,7 @@ public class PantallaProfesional : MonoBehaviour
     [SerializeField] private Button botonVolverVincular;
 
     Profesional profesional;
+    VerificacionBiometrica verificacion;
     Button[] filasPacientes;      // Paciente0..4: al tocar uno se abre su seguimiento
     Asignacion[] asignaciones = new Asignacion[0];
     int paginaPacientes;
@@ -134,8 +135,10 @@ public class PantallaProfesional : MonoBehaviour
     {
         Mostrar(panelEstado, "Mi cuenta profesional");
         mensaje.text = error ?? "";
-        if (p == null) { estado.text = ""; explicacion.text = ""; return; }
+        if (p == null) { estado.text = ""; explicacion.text = ""; if (verificacion != null) verificacion.Mostrar(null); return; }
         explicacion.text = ContratoProfesionales.Explicacion(p.verification_status);
+        if (verificacion == null) verificacion = VerificacionBiometrica.Armar(this, botonActualizar, explicacion, estado, mensaje);
+        verificacion.Mostrar(p);
         estado.text = ContratoProfesionales.Estado(p.verification_status) + "\nMatrícula " + p.license_number;
     }
 

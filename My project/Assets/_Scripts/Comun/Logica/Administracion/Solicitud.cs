@@ -27,6 +27,11 @@ public class RevisionDeIdentidad
 {
     public string status;
     public string review_note;
+    public string method;            // biometrica o manual
+    public string provider_status;   // estado de la sesión en Didit
+    public string identity_result;   // aprobado, rechazado o dudoso
+    public string dni_coincide;      // coincide, no_coincide o vacío si no se pudo comparar
+    public bool es_prueba;           // el ambiente de pruebas de Didit no vale como verificación
 }
 
 [Serializable]

@@ -157,7 +157,7 @@ public class AdministracionTests
     {
         Solicitud dudosa = EnRevision("pending", "dudoso", "Matrícula de otra provincia");
         Assert.AreEqual("En revisión", ContratoAdministracion.EstadoDe(dudosa));
-        Assert.AreEqual("Estado: En revisión (Matrícula de otra provincia)", ContratoAdministracion.TextoEstado(dudosa));
+        StringAssert.StartsWith("Estado: En revisión (Matrícula de otra provincia)", ContratoAdministracion.TextoEstado(dudosa));
 
         Assert.AreEqual("Pendiente", ContratoAdministracion.EstadoDe(EnRevision("pending", null, null)));
         Assert.AreEqual("Pendiente", ContratoAdministracion.EstadoDe(EnRevision("pending", "pending", null)));

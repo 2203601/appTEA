@@ -77,6 +77,8 @@ public class ServicioAutenticacion : MonoBehaviour
             {
                 if (!Exito(codigo)) { alTerminar?.Invoke(false, Error(codigo, texto)); return; }
 
+                if (ContratoAuth.CorreoYaRegistrado(texto)) { alTerminar?.Invoke(false, ContratoAuth.MensajeCorreoYaRegistrado); return; }
+
                 // Con la confirmación de correo activada no llega una sesión
                 if (Aceptar(texto)) alTerminar?.Invoke(true, "Cuenta creada.");
                 else alTerminar?.Invoke(true, "Te enviamos un correo. Confirmalo y después iniciá sesión.");

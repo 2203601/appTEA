@@ -232,12 +232,12 @@ public class PantallaAdministrador : MonoBehaviour
         if (botonEnRevision != null)
         {
             botonEnRevision.gameObject.SetActive(pendiente);
-            botonEnRevision.interactable = !trabajando;
+            botonEnRevision.interactable = !trabajando && ContratoAdministracion.IdentidadConfirmada(actual);
             Texto(botonEnRevision).text = porConfirmar == Accion.EnRevision ? "¿Confirmar?" : "Dejar en revisión";
         }
 
-        botonAprobar.interactable = !trabajando;
-        botonRechazar.interactable = !trabajando;
+        botonAprobar.interactable = !trabajando && ContratoAdministracion.PuedeAprobar(actual);
+        botonRechazar.interactable = !trabajando && ContratoAdministracion.IdentidadConfirmada(actual);
         Texto(botonAprobar).text = porConfirmar == Accion.Aprobar ? "¿Confirmar?" : "Aprobar";
         Texto(botonRechazar).text = porConfirmar == Accion.Rechazar ? "¿Confirmar?" : "Rechazar";
     }
