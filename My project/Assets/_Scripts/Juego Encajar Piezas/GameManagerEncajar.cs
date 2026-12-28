@@ -87,6 +87,10 @@ public class GameManagerEncajar : MonoBehaviour
     PiezaRompecabezas piezaAgarrada;
     int piezasColocadasCorrectas;
 
+    // Las imágenes extra están en Resources/Rompecabezas; la de la escena (Chimuelo) también participa
+    const string CarpetaRompecabezas = "Rompecabezas";
+    static string ultimoRompecabezas;   // para no repetir el mismo en dos partidas seguidas
+
     List<PiezaArrastrable> piezasActuales = new List<PiezaArrastrable>();
 
     int rondaActual;
@@ -234,6 +238,8 @@ public class GameManagerEncajar : MonoBehaviour
             return;
         }
 
+        ElegirImagenRompecabezas();
+
         // Repartirlas en una grilla prolija dentro de la bandeja, en orden mezclado
         Rect zona = contenedorPiezasRompecabezas.rect;
         int total = piezasRompecabezas.Length;
@@ -256,6 +262,27 @@ public class GameManagerEncajar : MonoBehaviour
             piezasRompecabezas[i].Desparramar(contenedorPiezasRompecabezas.TransformPoint(punto));
         }
 
+    }
+
+
+    // Todas las imágenes tienen el mismo tamaño, así que sirven las mismas máscaras:
+    // solo se cambia el sprite en las piezas y en la guía que ya están armadas en la escena.
+    void ElegirImagenRompecabezas()
+    {
+        var renderers = new List<SpriteRenderer>();
+        foreach (var renderer in panelDificil.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (renderer.sprite != null && renderer.sprite.name == "chimuelo") renderers.Add(renderer);
+        }
+        if (renderers.Count == 0) return;
+
+        var opciones = new List<Sprite>(Resources.LoadAll<Sprite>(CarpetaRompecabezas));
+        opciones.Add(renderers[0].sprite);
+        if (opciones.Count > 1) opciones.RemoveAll(sprite => sprite.name == ultimoRompecabezas);
+
+        Sprite elegida = opciones[Random.Range(0, opciones.Count)];
+        ultimoRompecabezas = elegida.name;
+        foreach (var renderer in renderers) renderer.sprite = elegida;
     }
 
 
